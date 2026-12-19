@@ -1,0 +1,13 @@
+bucket,background_per_second,legitimate_admission_percent,background_admitted
+distinct,0,100,0
+distinct,5,100,50
+distinct,10,100,100
+distinct,20,100,39
+distinct,50,100,24
+distinct,100,100,22
+shared,0,100,0
+shared,5,100,50
+shared,10,40,38
+shared,20,14,25
+shared,50,6,21
+shared,100,4,20

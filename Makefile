@@ -1,22 +1,22 @@
-CC := gcc
-CPPFLAGS := -I.
-CFLAGS := -std=c11 -D_XOPEN_SOURCE=700 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Wpedantic -O2 -g
-LDLIBS := -pthread -lrt
-
-SOURCES := acceptor/main.c acceptor/watchdog.c acceptor/acceptor.c \
-           acceptor/worker.c acceptor/request_queue.c acceptor/http.c \
-           acceptor/rate_limiter.c acceptor/ipc.c
-OBJECTS := $(SOURCES:.c=.o)
-
-.PHONY: all clean
-
-all: mws
-
-mws: $(OBJECTS)
-	$(CC) $(CFLAGS) $(OBJECTS) -o $@ $(LDLIBS)
-
-acceptor/%.o: acceptor/%.c acceptor/server.h common.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-
-clean:
-	rm -f $(OBJECTS) mws
+# Keep the original Linux paths while storing source by registration number.
+.PHONY: all group layout qt clean bench
+all: group
+layout:
+	@for pair in acceptor:module1-242821 cgi:module2-242728 cache:module3-242689; do \
+		name=$${pair%:*}; dest=$${pair#*:}; \
+		if [ ! -e "$$name" ]; then ln -s "$$dest" "$$name" || exit 1; fi; \
+		test "$$(readlink "$$name")" = "$$dest" || { echo "Conflicting path $$name"; exit 1; }; \
+	done
+group: layout
+	$(MAKE) -f integration/linux.mk group
+qt: group
+	mkdir -p build
+	cd build && $(QMAKE) ../app/MWS.pro && $(MAKE)
+QMAKE ?= qmake6
+bench: layout
+	mkdir -p build
+	$(CC) -std=c11 -D_XOPEN_SOURCE=700 -O1 -I. graphs/bench.c acceptor/request_queue.c cache/cache_store.c -pthread -lm -o build/bench
+clean: layout
+	$(MAKE) -f integration/linux.mk clean
+	$(MAKE) -C cgi clean
+	rm -f cache/*.o cache/cache_server cache/log_archiver build/bench

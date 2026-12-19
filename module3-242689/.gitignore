@@ -1,0 +1,6 @@
+/cache_snapshot.bin
+/rate_limiter_state.bin
+/cache_server
+/*.o
+/server_stats.log
+/log_archiver

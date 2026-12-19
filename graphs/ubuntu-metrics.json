@@ -1,0 +1,70 @@
+{
+  "source": "m1",
+  "uptimeSeconds": 3.207,
+  "requestsTotal": 59,
+  "activeConnections": 0,
+  "queueDepth": 0,
+  "queueCapacity": 128,
+  "avgLatencyMs": 2.4803,
+  "acceptor": {
+    "workersOnline": 4,
+    "scheduler": "FIFO",
+    "workers": [
+      {
+        "name": "WK-01",
+        "busy": false,
+        "utilization": 0.64
+      },
+      {
+        "name": "WK-02",
+        "busy": false,
+        "utilization": 1.2
+      },
+      {
+        "name": "WK-03",
+        "busy": false,
+        "utilization": 0.69
+      },
+      {
+        "name": "WK-04",
+        "busy": false,
+        "utilization": 0.74
+      }
+    ],
+    "workersBusy": 0
+  },
+  "controls": true,
+  "cgi": {
+    "mode": "ondemand",
+    "count": 9,
+    "timeouts": 0,
+    "durationMs": 17,
+    "status": 200,
+    "exitCode": 0,
+    "script": "/cgi-bin/hello.py",
+    "pids": []
+  },
+  "cache": {
+    "hits": 49,
+    "misses": 1,
+    "hitRatio": 98.0,
+    "evictions": 0,
+    "memoryUsedMb": 0.019622,
+    "capacityMb": 8.0,
+    "policy": "lru",
+    "cgiLogs": 9
+  },
+  "shield": {
+    "rate": 10,
+    "burst": 20,
+    "lockdown": false,
+    "entries": [
+      {
+        "ip": "127.0.0.1",
+        "blocked": 0,
+        "banned": false,
+        "tokens": 15.0
+      }
+    ]
+  }
+}

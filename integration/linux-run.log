@@ -1,0 +1,141 @@
+[?7l[0mSeaBIOS (version rel-1.17.0-0-gb52ca86e094d-prebuilt.qemu.org)
+Booting from ROM...
+[?7lEviction/stats thread running with SCHED_FIFO priority 2.
+Cache/statistics module ready. lookup FIFO=/tmp/cache_lookup, eviction=LRU, capacity=8 MB
+Send SIGUSR1 to PID 443 to flush snapshots and reset live statistics.
+Background log archiver PID=444; output=cache/server_stats.log
+CGI mode: fork-on-demand; monitor threads=4; 256 KB stack each.
+CGI handler ready. FIFO=/tmp/cgi_req_fifo; max concurrent scripts=4.
+Mini Web Request Server listening on port 8081
+Document root: /srv/www
+Workers: 4 | Scheduling: FIFO | Queue capacity: 128
+{"source":"m1","uptimeSeconds":1.826,"requestsTotal":0,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":0.0000,"acceptor":{"workersOnline":4,"scheduler":"FIFO","workers":[{"name":"WK-01","busy":false,"utilization":0.00},{"name":"WK-02","busy":false,"utilization":0.00},{"name":"WK-03","busy":false,"utilization":0.00},{"name":"WK-04","busy":false,"utilization":0.00}],"workersBusy":0},"controls":true,"cgi":{"mode":"ondemand","count":0,"timeouts":0,"durationMs":0,"status":0,"exitCode":0,"script":"","pids":[]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.000000,"capacityMb":8.00,"policy":"lru","cgiLogs":0},"shield":{"rate":10,"burst":20,"lockdown":false,"entries":[]}}
+20512
+20512
+Hello from Huzaifa CGI module (shell script).
+REQUEST_METHOD=GET
+QUERY_STRING=one
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Hello from Huzaifa CGI module (shell script).
+REQUEST_METHOD=GET
+QUERY_STRING=two
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+{"source":"m1","uptimeSeconds":3.346,"requestsTotal":4,"activeConnections":1,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":38.2863,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":true,"utilization":31.91},{"name":"WK-02","busy":false,"utilization":0.53},{"name":"WK-03","busy":false,"utilization":1.58},{"name":"WK-04","busy":false,"utilization":1.01}],"workersBusy":1},"controls":true,"cgi":{"mode":"prefork","count":2,"timeouts":0,"durationMs":22,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[481]},"cache":{"hits":1,"misses":1,"hitRatio":50.000,"evictions":0,"memoryUsedMb":0.019622,"capacityMb":8.00,"policy":"lfu","cgiLogs":2},"shield":{"rate":60,"burst":120,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":0,"banned":false,"tokens":21.710}]}}
+[M3 stats] lookups=2 hits=1 misses=1 evictions=0 cache_bytes=20575 CGI=2 success=2 failures=0 timeouts=0
+wget: server returned error: HTTP/1.1 504 Gateway Timeout
+Hello from Huzaifa CGI module (shell script).
+REQUEST_METHOD=GET
+QUERY_STRING=three
+
+{"source":"m1","uptimeSeconds":8.457,"requestsTotal":6,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":868.6409,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":false,"utilization":59.85},{"name":"WK-02","busy":false,"utilization":0.61},{"name":"WK-03","busy":false,"utilization":0.63},{"name":"WK-04","busy":false,"utilization":0.40}],"workersBusy":0},"controls":true,"cgi":{"mode":"prefork","count":4,"timeouts":1,"durationMs":22,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[]},"cache":{"hits":1,"misses":1,"hitRatio":50.000,"evictions":0,"memoryUsedMb":0.019622,"capacityMb":8.00,"policy":"lfu","cgiLogs":4},"shield":{"rate":60,"burst":120,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":0,"banned":false,"tokens":115.000}]}}
+{"source":"m1","uptimeSeconds":9.700,"requestsTotal":16,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":374.4903,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":false,"utilization":53.77},{"name":"WK-02","busy":false,"utilization":1.70},{"name":"WK-03","busy":false,"utilization":2.49},{"name":"WK-04","busy":false,"utilization":2.04}],"workersBusy":0},"controls":true,"cgi":{"mode":"prefork","count":4,"timeouts":1,"durationMs":22,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[]},"cache":{"hits":10,"misses":2,"hitRatio":83.333,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":4},"shield":{"rate":60,"burst":120,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":0,"banned":false,"tokens":117.047}]}}
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+[M3 stats] lookups=12 hits=10 misses=2 evictions=0 cache_bytes=61467 CGI=4 success=3 failures=0 timeouts=1
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+saving to '/dev/null'
+null                 100% |********************************|    79  0:00:00 ETA
+'/dev/null' saved
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+saving to '/dev/null'
+null                 100% |********************************|    79  0:00:00 ETA
+'/dev/null' saved
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+wget: server returned error: HTTP/1.1 429 Too Many Requests
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+wget: server returned error: HTTP/1.1 429 Too Many Requests
+{"source":"m1","uptimeSeconds":10.964,"requestsTotal":18,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":336.9223,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":false,"utilization":47.94},{"name":"WK-02","busy":false,"utilization":1.50},{"name":"WK-03","busy":false,"utilization":2.47},{"name":"WK-04","busy":false,"utilization":1.80}],"workersBusy":0},"controls":true,"cgi":{"mode":"prefork","count":6,"timeouts":1,"durationMs":19,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[]},"cache":{"hits":10,"misses":2,"hitRatio":83.333,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":6},"shield":{"rate":5,"burst":10,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":true,"tokens":0.632}]}}
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+wget: server returned error: HTTP/1.1 429 Too Many Requests
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+SIGUSR1: cache and rate-limit state flushed; live counters reset.
+{"source":"m1","uptimeSeconds":12.165,"requestsTotal":18,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":336.9223,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":false,"utilization":43.20},{"name":"WK-02","busy":false,"utilization":1.35},{"name":"WK-03","busy":false,"utilization":2.23},{"name":"WK-04","busy":false,"utilization":1.63}],"workersBusy":0},"controls":true,"cgi":{"mode":"prefork","count":6,"timeouts":1,"durationMs":19,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":0},"shield":{"rate":5,"burst":10,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":10.000}]}}
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+{"source":"m1","uptimeSeconds":13.940,"requestsTotal":18,"activeConnections":8,"queueDepth":4,"queueCapacity":128,"avgLatencyMs":336.9223,"acceptor":{"workersOnline":4,"scheduler":"FIFO","workers":[{"name":"WK-01","busy":true,"utilization":42.17},{"name":"WK-02","busy":true,"utilization":5.32},{"name":"WK-03","busy":true,"utilization":6.08},{"name":"WK-04","busy":true,"utilization":5.05}],"workersBusy":4},"controls":true,"cgi":{"mode":"prefork","count":6,"timeouts":1,"durationMs":19,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[532,522,527,526]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":0},"shield":{"rate":120,"burst":240,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":218.782}]}}
+[M3 stats] lookups=0 hits=0 misses=0 evictions=0 cache_bytes=61467 CGI=4 success=4 failures=0 timeouts=0
+{"source":"m1","uptimeSeconds":17.154,"requestsTotal":26,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":749.1554,"acceptor":{"workersOnline":4,"scheduler":"FIFO","workers":[{"name":"WK-01","busy":false,"utilization":44.03},{"name":"WK-02","busy":false,"utilization":14.14},{"name":"WK-03","busy":false,"utilization":14.85},{"name":"WK-04","busy":false,"utilization":14.13}],"workersBusy":0},"controls":true,"cgi":{"mode":"prefork","count":14,"timeouts":1,"durationMs":1071,"status":200,"exitCode":0,"script":"/cgi-bin/pause.sh","pids":[]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":8},"shield":{"rate":120,"burst":240,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":218.782}]}}
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+{"source":"m1","uptimeSeconds":17.842,"requestsTotal":26,"activeConnections":8,"queueDepth":4,"queueCapacity":128,"avgLatencyMs":749.1554,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":true,"utilization":45.23},{"name":"WK-02","busy":true,"utilization":16.41},{"name":"WK-03","busy":true,"utilization":17.35},{"name":"WK-04","busy":true,"utilization":16.52}],"workersBusy":4},"controls":true,"cgi":{"mode":"ondemand","count":14,"timeouts":1,"durationMs":1071,"status":200,"exitCode":0,"script":"/cgi-bin/pause.sh","pids":[567,564,566,569]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":8},"shield":{"rate":120,"burst":240,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":214.698}]}}
+[M3 stats] lookups=0 hits=0 misses=0 evictions=0 cache_bytes=61467 CGI=16 success=16 failures=0 timeouts=0
+{"source":"m1","uptimeSeconds":21.033,"requestsTotal":34,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":975.2586,"acceptor":{"workersOnline":4,"scheduler":"SRPT","workers":[{"name":"WK-01","busy":false,"utilization":46.81},{"name":"WK-02","busy":false,"utilization":22.41},{"name":"WK-03","busy":false,"utilization":23.10},{"name":"WK-04","busy":false,"utilization":22.17}],"workersBusy":0},"controls":true,"cgi":{"mode":"ondemand","count":22,"timeouts":1,"durationMs":1096,"status":200,"exitCode":0,"script":"/cgi-bin/pause.sh","pids":[]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":16},"shield":{"rate":120,"burst":240,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":214.698}]}}
+Connecting to 127.0.0.1:8081 (127.0.0.1:8081)
+writing to stdout
+{"accepted":true}-                    100% |********************************|    17  0:00:00 ETA
+written to stdout
+
+Restarting test listener
+Listener exited unexpectedly; watchdog restarting it in 2 seconds.
+Mini Web Request Server listening on port 8081
+Document root: /srv/www
+Workers: 4 | Scheduling: FIFO | Queue capacity: 128
+{"source":"m1","uptimeSeconds":1.050,"requestsTotal":0,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":0.0000,"acceptor":{"workersOnline":4,"scheduler":"FIFO","workers":[{"name":"WK-01","busy":false,"utilization":0.00},{"name":"WK-02","busy":false,"utilization":0.00},{"name":"WK-03","busy":false,"utilization":0.00},{"name":"WK-04","busy":false,"utilization":0.00}],"workersBusy":0},"controls":true,"cgi":{"mode":"ondemand","count":22,"timeouts":1,"durationMs":1096,"status":200,"exitCode":0,"script":"/cgi-bin/pause.sh","pids":[]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":16},"shield":{"rate":120,"burst":240,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":214.698}]}}
+Hello from Huzaifa CGI module (shell script).
+REQUEST_METHOD=GET
+QUERY_STRING=after-restart
+
+{"source":"m1","uptimeSeconds":1.142,"requestsTotal":1,"activeConnections":0,"queueDepth":0,"queueCapacity":128,"avgLatencyMs":35.2058,"acceptor":{"workersOnline":4,"scheduler":"FIFO","workers":[{"name":"WK-01","busy":false,"utilization":2.92},{"name":"WK-02","busy":false,"utilization":0.00},{"name":"WK-03","busy":false,"utilization":0.00},{"name":"WK-04","busy":false,"utilization":0.00}],"workersBusy":0},"controls":true,"cgi":{"mode":"ondemand","count":23,"timeouts":1,"durationMs":21,"status":200,"exitCode":0,"script":"/cgi-bin/hello.sh","pids":[]},"cache":{"hits":0,"misses":0,"hitRatio":0.000,"evictions":0,"memoryUsedMb":0.058619,"capacityMb":8.00,"policy":"lfu","cgiLogs":17},"shield":{"rate":120,"burst":240,"lockdown":false,"entries":[{"ip":"127.0.0.1","blocked":2,"banned":false,"tokens":235.000}]}}
+Server stopped. Active requests remaining: 0
+On-demand monitors stopped. completed=10 timed_out=0 failed=0
+FINISHED
+[   29.767600] reboot: Power down

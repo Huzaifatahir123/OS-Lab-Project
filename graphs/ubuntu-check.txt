@@ -1,0 +1,7 @@
+Notice: SCHED_FIFO priority unavailable (Operation not permitted); starting eviction/stats thread with normal scheduling.
+Cache/statistics module ready. lookup FIFO=/tmp/cache_lookup, eviction=LRU, capacity=8 MB
+CGI handler ready. FIFO=/tmp/cgi_req_fifo; max concurrent scripts=4.
+Workers: 4 | Scheduling: FIFO | Queue capacity: 128
+PASS: 50 static requests, 8 correlated CGI replies, cache and log counts
+PASS: Python CGI, HTTP 200, duration 17 ms
+Ready at http://127.0.0.1:8081/ • Ctrl+C to stop
