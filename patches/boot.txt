@@ -1,0 +1,14 @@
+xv6...
+cpu0: starting 0
+sb: size 1000 nblocks 941 ninodes 200 nlog 30 logstart 2 inodestart 32 bmap start 58
+init: starting sh
+$ nettest
+queues 2 pending 4
+PASS nettest
+$ limittest
+cap 1 blocked extra fork, wait restored slot
+PASS limittest
+$ cachetest
+free pages 56789 -> 56781 -> 56789
+PASS cachetest
+$

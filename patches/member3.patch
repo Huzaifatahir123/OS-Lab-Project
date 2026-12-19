@@ -1,0 +1,197 @@
+From cac379a1ded88e5c69205f537226d725ac2b35ef Mon Sep 17 00:00:00 2001
+From: OpenAI Codex <codex@localhost.invalid>
+Date: Sat, 19 Dec 2026 17:54:31 +0500
+Subject: [PATCH] xv6: track allocator free pages and test cache release under
+ pressure
+
+---
+ xv6/Makefile    |  1 +
+ xv6/cachetest.c | 24 ++++++++++++++++++++++++
+ xv6/defs.h      |  1 +
+ xv6/kalloc.c    | 15 ++++++++++++++-
+ xv6/meminfo.h   |  4 ++++
+ xv6/syscall.c   |  2 ++
+ xv6/syscall.h   |  1 +
+ xv6/sysproc.c   | 13 +++++++++++++
+ xv6/user.h      |  2 ++
+ xv6/usys.S      |  1 +
+ 10 files changed, 63 insertions(+), 1 deletion(-)
+ create mode 100644 xv6/cachetest.c
+ create mode 100644 xv6/meminfo.h
+
+diff --git a/xv6/Makefile b/xv6/Makefile
+index 88dd901..5c385d4 100644
+--- a/xv6/Makefile
++++ b/xv6/Makefile
+@@ -168,6 +168,7 @@ mkfs: mkfs.c fs.h
+ UPROGS=\
+ 	_nettest\
+ 	_limittest\
++	_cachetest\
+ 	_cat\
+ 	_echo\
+ 	_forktest\
+diff --git a/xv6/cachetest.c b/xv6/cachetest.c
+new file mode 100644
+index 0000000..a2dd05b
+--- /dev/null
++++ b/xv6/cachetest.c
+@@ -0,0 +1,24 @@
++#include "types.h"
++#include "user.h"
++
++#define CHECK(x) do { if(!(x)){ printf(2,"FAIL cachetest line %d\n", __LINE__); exit(); } } while(0)
++
++int
++main(void)
++{
++  struct sys_mem_info before, busy, after;
++  uint low;
++  CHECK(cachestat(0) == -1 && cachestat((void*)-1) == -1);
++  CHECK(cachestat(&before) == 0 && before.free_pages > 8);
++  low = before.free_pages - 4;
++  CHECK(sbrk(8*4096) != (char*)-1);
++  CHECK(cachestat(&busy) == 0 && busy.free_pages <= low);
++  // Release the demonstration cache when the low watermark is crossed.
++  if(busy.free_pages <= low)
++    CHECK(sbrk(-8*4096) != (char*)-1);
++  CHECK(cachestat(&after) == 0 && after.free_pages >= busy.free_pages + 8);
++  printf(1, "free pages %d -> %d -> %d\n", before.free_pages,
++         busy.free_pages, after.free_pages);
++  printf(1,"PASS cachetest\n");
++  exit();
++}
+diff --git a/xv6/defs.h b/xv6/defs.h
+index 82fb982..ff679dc 100644
+--- a/xv6/defs.h
++++ b/xv6/defs.h
+@@ -188,3 +188,4 @@ void            clearpteu(pde_t *pgdir, char *uva);
+ 
+ // number of elements in fixed-size array
+ #define NELEM(x) (sizeof(x)/sizeof((x)[0]))
++uint freepagecount(void);
+diff --git a/xv6/kalloc.c b/xv6/kalloc.c
+index 14cd4f4..f10af0c 100644
+--- a/xv6/kalloc.c
++++ b/xv6/kalloc.c
+@@ -20,6 +20,7 @@ struct run {
+ struct {
+   struct spinlock lock;
+   int use_lock;
++  uint free_pages;
+   struct run *freelist;
+ } kmem;
+ 
+@@ -72,6 +73,7 @@ kfree(char *v)
+   r = (struct run*)v;
+   r->next = kmem.freelist;
+   kmem.freelist = r;
++  kmem.free_pages++;
+   if(kmem.use_lock)
+     release(&kmem.lock);
+ }
+@@ -87,10 +89,21 @@ kalloc(void)
+   if(kmem.use_lock)
+     acquire(&kmem.lock);
+   r = kmem.freelist;
+-  if(r)
++  if(r){
+     kmem.freelist = r->next;
++    kmem.free_pages--;
++  }
+   if(kmem.use_lock)
+     release(&kmem.lock);
+   return (char*)r;
+ }
+ 
++uint
++freepagecount(void)
++{
++  uint pages;
++  acquire(&kmem.lock);
++  pages = kmem.free_pages;
++  release(&kmem.lock);
++  return pages;
++}
+diff --git a/xv6/meminfo.h b/xv6/meminfo.h
+new file mode 100644
+index 0000000..330bd3e
+--- /dev/null
++++ b/xv6/meminfo.h
+@@ -0,0 +1,4 @@
++#ifndef XV6_MEMINFO_H
++#define XV6_MEMINFO_H
++struct sys_mem_info { uint free_pages; };
++#endif
+diff --git a/xv6/syscall.c b/xv6/syscall.c
+index 1e31a58..17354de 100644
+--- a/xv6/syscall.c
++++ b/xv6/syscall.c
+@@ -106,6 +106,7 @@ extern int sys_uptime(void);
+ 
+ extern int sys_netstats(void);
+ extern int sys_forklimit(void);
++extern int sys_cachestat(void);
+ static int (*syscalls[])(void) = {
+ [SYS_fork]    sys_fork,
+ [SYS_exit]    sys_exit,
+@@ -129,6 +130,7 @@ static int (*syscalls[])(void) = {
+ [SYS_mkdir]   sys_mkdir,
+ [SYS_netstats] sys_netstats,
+ [SYS_forklimit] sys_forklimit,
++[SYS_cachestat] sys_cachestat,
+ [SYS_close]   sys_close,
+ };
+ 
+diff --git a/xv6/syscall.h b/xv6/syscall.h
+index 7bae47a..5528a94 100644
+--- a/xv6/syscall.h
++++ b/xv6/syscall.h
+@@ -22,3 +22,4 @@
+ #define SYS_close  21
+ #define SYS_netstats 22
+ #define SYS_forklimit 23
++#define SYS_cachestat 24
+diff --git a/xv6/sysproc.c b/xv6/sysproc.c
+index 45ac296..6ac3d27 100644
+--- a/xv6/sysproc.c
++++ b/xv6/sysproc.c
+@@ -99,3 +99,16 @@ sys_forklimit(void)
+   myproc()->child_limit = limit;
+   return 0;
+ }
++
++#include "meminfo.h"
++
++int
++sys_cachestat(void)
++{
++  char *address;
++  struct sys_mem_info info;
++  if(argptr(0, &address, sizeof(info)) < 0 || !address)
++    return -1;
++  info.free_pages = freepagecount();
++  return copyout(myproc()->pgdir, (uint)address, &info, sizeof(info));
++}
+diff --git a/xv6/user.h b/xv6/user.h
+index 9d3eb0b..989840c 100644
+--- a/xv6/user.h
++++ b/xv6/user.h
+@@ -39,3 +39,5 @@ void free(void*);
+ int atoi(const char*);
+ int netstats(int*, int*);
+ int forklimit(int);
++#include "meminfo.h"
++int cachestat(struct sys_mem_info*);
+diff --git a/xv6/usys.S b/xv6/usys.S
+index b89f0c0..c22133b 100644
+--- a/xv6/usys.S
++++ b/xv6/usys.S
+@@ -31,3 +31,4 @@ SYSCALL(sleep)
+ SYSCALL(uptime)
+ SYSCALL(netstats)
+ SYSCALL(forklimit)
++SYSCALL(cachestat)
+-- 
+2.55.0.windows.2
+

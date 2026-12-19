@@ -1,0 +1,170 @@
+From 3670778a1b0689109f4dbd53646dad2d01fcbba0 Mon Sep 17 00:00:00 2001
+From: OpenAI Codex <codex@localhost.invalid>
+Date: Sat, 19 Dec 2026 17:54:31 +0500
+Subject: [PATCH] xv6: enforce direct-child limits in fork and exercise wait
+ recovery
+
+---
+ xv6/Makefile    |  1 +
+ xv6/limittest.c | 23 +++++++++++++++++++++++
+ xv6/proc.c      | 12 ++++++++++++
+ xv6/proc.h      |  1 +
+ xv6/syscall.c   |  2 ++
+ xv6/syscall.h   |  1 +
+ xv6/sysproc.c   | 10 ++++++++++
+ xv6/user.h      |  1 +
+ xv6/usys.S      |  1 +
+ 9 files changed, 52 insertions(+)
+ create mode 100644 xv6/limittest.c
+
+diff --git a/xv6/Makefile b/xv6/Makefile
+index ba00f13..88dd901 100644
+--- a/xv6/Makefile
++++ b/xv6/Makefile
+@@ -167,6 +167,7 @@ mkfs: mkfs.c fs.h
+ 
+ UPROGS=\
+ 	_nettest\
++	_limittest\
+ 	_cat\
+ 	_echo\
+ 	_forktest\
+diff --git a/xv6/limittest.c b/xv6/limittest.c
+new file mode 100644
+index 0000000..57ef8b8
+--- /dev/null
++++ b/xv6/limittest.c
+@@ -0,0 +1,23 @@
++#include "types.h"
++#include "user.h"
++
++#define CHECK(x) do { if(!(x)){ printf(2,"FAIL limittest line %d\n", __LINE__); exit(); } } while(0)
++
++int
++main(void)
++{
++  int pid;
++  CHECK(forklimit(-1) == -1 && forklimit(10000) == -1);
++  CHECK(forklimit(0) == 0 && fork() == -1);
++  CHECK(forklimit(1) == 0);
++  pid = fork();
++  if(pid == 0) exit();
++  CHECK(pid > 0 && fork() == -1);
++  CHECK(wait() == pid);
++  pid = fork();
++  if(pid == 0) exit();
++  CHECK(pid > 0 && wait() == pid);
++  printf(1, "cap 1 blocked extra fork, wait restored slot\n");
++  printf(1,"PASS limittest\n");
++  exit();
++}
+diff --git a/xv6/proc.c b/xv6/proc.c
+index dde349d..177bb3a 100644
+--- a/xv6/proc.c
++++ b/xv6/proc.c
+@@ -86,6 +86,7 @@ allocproc(void)
+   return 0;
+ 
+ found:
++  p->child_limit = NPROC;
+   p->state = EMBRYO;
+   p->active_conns = p->queued_reqs = 0;
+   p->pid = nextpid++;
+@@ -185,6 +186,17 @@ fork(void)
+   struct proc *np;
+   struct proc *curproc = myproc();
+ 
++  // A process has one execution thread. Only this parent can fork
++  // its own direct children. wait() releases the slot on reaping.
++  int count = 0;
++  acquire(&ptable.lock);
++  for(np = ptable.proc; np < &ptable.proc[NPROC]; np++)
++    if(np->state != UNUSED && np->parent == curproc)
++      count++;
++  release(&ptable.lock);
++  if(count >= curproc->child_limit)
++    return -1;
++
+   // Allocate process.
+   if((np = allocproc()) == 0){
+     return -1;
+diff --git a/xv6/proc.h b/xv6/proc.h
+index df3395a..fd5c29f 100644
+--- a/xv6/proc.h
++++ b/xv6/proc.h
+@@ -46,6 +46,7 @@ struct proc {
+   struct trapframe *tf;        // Trap frame for current syscall
+   struct context *context;     // swtch() here to run process
+   void *chan;                  // If non-zero, sleeping on chan
++  int child_limit;             // Direct children, including unreaped zombies
+   int killed;                  // If non-zero, have been killed
+   struct file *ofile[NOFILE];  // Open files
+   struct inode *cwd;           // Current directory
+diff --git a/xv6/syscall.c b/xv6/syscall.c
+index 1e44d28..1e31a58 100644
+--- a/xv6/syscall.c
++++ b/xv6/syscall.c
+@@ -105,6 +105,7 @@ extern int sys_write(void);
+ extern int sys_uptime(void);
+ 
+ extern int sys_netstats(void);
++extern int sys_forklimit(void);
+ static int (*syscalls[])(void) = {
+ [SYS_fork]    sys_fork,
+ [SYS_exit]    sys_exit,
+@@ -127,6 +128,7 @@ static int (*syscalls[])(void) = {
+ [SYS_link]    sys_link,
+ [SYS_mkdir]   sys_mkdir,
+ [SYS_netstats] sys_netstats,
++[SYS_forklimit] sys_forklimit,
+ [SYS_close]   sys_close,
+ };
+ 
+diff --git a/xv6/syscall.h b/xv6/syscall.h
+index 1248e0e..7bae47a 100644
+--- a/xv6/syscall.h
++++ b/xv6/syscall.h
+@@ -21,3 +21,4 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_netstats 22
++#define SYS_forklimit 23
+diff --git a/xv6/sysproc.c b/xv6/sysproc.c
+index 0686d29..45ac296 100644
+--- a/xv6/sysproc.c
++++ b/xv6/sysproc.c
+@@ -89,3 +89,13 @@ sys_uptime(void)
+   release(&tickslock);
+   return xticks;
+ }
++
++int
++sys_forklimit(void)
++{
++  int limit;
++  if(argint(0, &limit) < 0 || limit < 0 || limit > NPROC)
++    return -1;
++  myproc()->child_limit = limit;
++  return 0;
++}
+diff --git a/xv6/user.h b/xv6/user.h
+index f2cec73..9d3eb0b 100644
+--- a/xv6/user.h
++++ b/xv6/user.h
+@@ -38,3 +38,4 @@ void* malloc(uint);
+ void free(void*);
+ int atoi(const char*);
+ int netstats(int*, int*);
++int forklimit(int);
+diff --git a/xv6/usys.S b/xv6/usys.S
+index b85afc0..b89f0c0 100644
+--- a/xv6/usys.S
++++ b/xv6/usys.S
+@@ -30,3 +30,4 @@ SYSCALL(sbrk)
+ SYSCALL(sleep)
+ SYSCALL(uptime)
+ SYSCALL(netstats)
++SYSCALL(forklimit)
+-- 
+2.55.0.windows.2
+
