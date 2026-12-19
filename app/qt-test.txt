@@ -1,0 +1,17 @@
+Qt WebEngine tab test | Alpine Linux 3.22, QEMU, offscreen, loopback only
+Server built from the numbered module layout with make qt.
+Two GETs for index.html, then GET /cgi-bin/hello.sh?qt before opening MWS.
+The test ran in an isolated temporary root guest with software rendering and the WebEngine sandbox disabled. Run normally as a desktop user on Ubuntu.
+Selected console lines follow. PASS columns are workers, cache hits, latest CGI duration and Rate Shield state.
+Using Qt version 6.8.3 in /usr/lib
+BUILD_OK
+QUERY_STRING=qt
+PASS acceptor 4 / 1 / 11 ms / ACTIVE
+PASS cgi 4 / 1 / 11 ms / ACTIVE
+PASS cache 4 / 1 / 11 ms / ACTIVE
+PASS shield 4 / 1 / 11 ms / ACTIVE
+PASS overview 4 / 1 / 11 ms / ACTIVE
+SIGINT_OK
+Server stopped. Active requests remaining: 0
+On-demand monitors stopped. completed=1 timed_out=0 failed=0
+QT_OK

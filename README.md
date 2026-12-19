@@ -29,15 +29,32 @@ In a second terminal from the same directory, with no other client sending appli
 
 The check issues 50 static GETs and eight CGI queries across two modes. It temporarily changes the token rate and restores it afterward. For a combined build, test and browser launch on a stopped system, run bash integration/run.sh instead of the separate commands. See integration/Linux.md for control behavior and recovery. The API is GET /api/metrics. Metrics and control requests do not increase the application request counter.
 
-## Optional Qt window
+## Qt desktop window
 
-With Qt 6 development files, Qt WebEngine Widgets and qmake6 installed, run make qt and then ./build/MWS in a second terminal while the group is running. Each tab selects a section of the same dashboard. The native wrapper needs a Qt-equipped lab-machine test. Firefox was used for the Ubuntu demonstration.
+On Ubuntu use a normal desktop account. The packages for this build include build-essential, qt6-base-dev, qt6-webengine-dev, qmake6, libgl-dev and curl. Run these commands from the project root with the server initially stopped.
+
+    make qt
+    ./integration/group_launcher 8081 fifo
+
+In another terminal in the same folder run
+
+    ./build/MWS
+
+To check the five tabs automatically, close the window, leave the server running with default settings, then run
+
+    sh app/test-qt.sh
+
+The script sends two static requests and one CGI query. The --smoke-test option opens the Qt window, selects all five tabs and checks visibility and live values. Look for five PASS lines and qt-overview.png. Close the server with Ctrl+C. A headless Linux test cannot verify the display driver on the demo computer.
+
+## xv6 demo
+
+In another terminal run make -C xv6 qemu. Inside xv6, run nettest, limittest and cachetest in turn. See [patch instructions](patches/README.md) for dependencies, clean patch verification, authorship and API details.
 
 ## Evidence and boundaries
 
 - report/B15-Report.pdf contains the architecture, module chapters, integration tests and team roles. Screenshots are in report/screens.
 - graphs/ contains the benchmark harness, CSV data and graphs. Read graphs/README.md before comparing results.
 - extra-feature/ describes the mapped rate limiter and its cross-module implementation.
-- The Linux application was tested before repackaging. integration/linux-run.log and graphs/ubuntu-metrics.json document the respective QEMU and VMware runs.
-- xv6/ contains the syscall design note only. There is no kernel baseline or validated syscall patch set in this branch. See patches/README.md.
+- The original Linux application was tested on Ubuntu and QEMU. integration/linux-run.log and graphs/ubuntu-metrics.json document the respective QEMU and VMware runs.
+- The Qt and xv6 checks use separate Linux and xv6 guests. See report/screens, patches/boot.txt and app/qt-test.txt.
 - The earlier module notes describe standalone development. Use the commands above for integrated operation.

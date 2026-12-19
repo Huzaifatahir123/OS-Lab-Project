@@ -18,3 +18,5 @@ ui_*
 *.bin
 *.log
 !integration/linux-run.log
+
+/qt-overview.png
