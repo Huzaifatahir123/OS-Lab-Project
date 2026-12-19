@@ -345,8 +345,86 @@ uint64_t http_estimate_size(const char *root, const HttpRequest *request)
     return (uint64_t)st.st_size;
 }
 
+static int serve_metrics_json(Server *server, int client_fd, const char *method)
+{
+    char body[4096];
+    size_t used = 0;
+    const char *scheduler = server->config.policy == MWS_SCHED_SRPT ? "SRPT" : "FIFO";
+    const uint64_t total_requests = atomic_load(&server->total_requests);
+    const uint64_t completed = atomic_load(&server->completed_requests);
+    const uint64_t latency_total_ns = atomic_load(&server->total_latency_ns);
+    /* Exclude the /api/metrics connection currently serving this snapshot. */
+    const int active_raw = atomic_load(&server->active_connections);
+    const int active = active_raw > 0 ? active_raw - 1 : 0;
+    const size_t queued = queue_size(&server->queue);
+    const int workers_online = server->workers_started;
+    int workers_busy = 0;
+    for (int i = 0; i < server->workers_started; i++)
+        workers_busy += atomic_load(&server->worker_busy[i]) ? 1 : 0;
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    double uptime = (double)(now.tv_sec - server->started_at.tv_sec) +
+                    (double)(now.tv_nsec - server->started_at.tv_nsec) / 1000000000.0;
+    if (uptime < 0.0)
+        uptime = 0.0;
+    double average_latency_ms = completed == 0 ? 0.0 :
+        ((double)latency_total_ns / (double)completed) / 1000000.0;
+
+    int n = snprintf(body, sizeof(body),
+        "{\"source\":\"m1\",\"uptimeSeconds\":%.3f,"
+        "\"requestsTotal\":%llu,\"activeConnections\":%d,"
+        "\"queueDepth\":%zu,\"queueCapacity\":%zu,\"avgLatencyMs\":%.3f,"
+        "\"acceptor\":{\"workersOnline\":%d,\"workersBusy\":%d,"
+        "\"scheduler\":\"%s\",\"workers\":[",
+        uptime, (unsigned long long)total_requests, active, queued,
+        server->queue.capacity, average_latency_ms, workers_online, workers_busy, scheduler);
+    if (n < 0 || (size_t)n >= sizeof(body))
+        return -1;
+    used = (size_t)n;
+
+    for (int i = 0; i < workers_online; i++) {
+        int busy = atomic_load(&server->worker_busy[i]) ? 1 : 0;
+        n = snprintf(body + used, sizeof(body) - used,
+                     "%s{\"name\":\"WK-%02d\",\"busy\":%s,\"utilization\":%d}",
+                     i == 0 ? "" : ",", i + 1, busy ? "true" : "false", busy ? 100 : 0);
+        if (n < 0 || (size_t)n >= sizeof(body) - used)
+            return -1;
+        used += (size_t)n;
+    }
+
+    n = snprintf(body + used, sizeof(body) - used, "]}}\n");
+    if (n < 0 || (size_t)n >= sizeof(body) - used)
+        return -1;
+    used += (size_t)n;
+
+    char header[512];
+    n = snprintf(header, sizeof(header),
+                 "HTTP/1.1 200 OK\r\n"
+                 "Content-Type: application/json; charset=utf-8\r\n"
+                 "Cache-Control: no-store, no-cache, must-revalidate\r\n"
+                 "Pragma: no-cache\r\n"
+                 "X-Content-Type-Options: nosniff\r\n"
+                 "Content-Length: %zu\r\n"
+                 "Connection: close\r\n\r\n", used);
+    if (n < 0 || (size_t)n >= sizeof(header) ||
+        http_send_all(client_fd, header, (size_t)n) == -1)
+        return -1;
+    if (strcmp(method, "HEAD") != 0 && http_send_all(client_fd, body, used) == -1)
+        return -1;
+    return 0;
+}
+
 int http_handle_request(Server *server, HttpRequest *request)
 {
+    /* This endpoint is live M1 telemetry and intentionally bypasses M3 caching. */
+    if (strcmp(request->path, "/api/metrics") == 0) {
+        if (strcmp(request->method, "GET") != 0 && strcmp(request->method, "HEAD") != 0) {
+            http_send_error(request->client_fd, 405, NULL, "Only GET and HEAD are supported.\n");
+            return 0;
+        }
+        return serve_metrics_json(server, request->client_fd, request->method);
+    }
+
     if (strncmp(request->path, "/cgi-bin/", 9) == 0) {
         int cgi_result = ipc_run_cgi(request, request->client_fd);
         if (cgi_result == 0) {

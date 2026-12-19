@@ -9,18 +9,11 @@ static void listener_signal_handler(int signal_number)
 {
     (void)signal_number;
     listener_stopping = 1;
-
-    if (listener_wakeup_fd >= 0)
-    {
+    if (listener_wakeup_fd >= 0) {
         const unsigned char byte = 1;
-
-        ssize_t bytes_written =
-            write(listener_wakeup_fd, &byte, sizeof(byte));
-
-        if (bytes_written != (ssize_t)sizeof(byte))
-        {
+        ssize_t written = write(listener_wakeup_fd, &byte, sizeof(byte));
+        if (written == -1 && errno != EAGAIN && errno != EWOULDBLOCK)
             listener_stopping = 1;
-        }
     }
 }
 
@@ -48,8 +41,7 @@ static int setup_listener_socket(int port)
     address.sin_port = htons((uint16_t)port);
 
     if (bind(fd, (struct sockaddr *)&address, sizeof(address)) == -1 ||
-        listen(fd, 128) == -1 || make_nonblocking(fd) == -1)
-    {
+        listen(fd, 128) == -1 || make_nonblocking(fd) == -1) {
         int saved_errno = errno;
         close(fd);
         errno = saved_errno;
@@ -89,11 +81,9 @@ static void *acceptor_thread(void *argument)
     descriptors[1].fd = server->signal_pipe[0];
     descriptors[1].events = POLLIN;
 
-    while (!listener_stopping)
-    {
+    while (!listener_stopping) {
         int ready = poll(descriptors, 2, -1);
-        if (ready == -1)
-        {
+        if (ready == -1) {
             if (errno == EINTR)
                 continue;
             perror("poll");
@@ -105,15 +95,13 @@ static void *acceptor_thread(void *argument)
         if (!(descriptors[0].revents & POLLIN))
             continue;
 
-        for (;;)
-        {
+        for (;;) {
             struct sockaddr_in client_address;
             socklen_t address_length = sizeof(client_address);
             int client_fd = accept(server->listen_fd,
                                    (struct sockaddr *)&client_address,
                                    &address_length);
-            if (client_fd == -1)
-            {
+            if (client_fd == -1) {
                 if (errno == EINTR)
                     continue;
                 if (errno == EAGAIN || errno == EWOULDBLOCK)
@@ -135,8 +123,7 @@ static void *acceptor_thread(void *argument)
                 snprintf(request.client_ip, sizeof(request.client_ip), "unknown");
 
             /* Proposal requirement: check blacklist immediately after accept(). */
-            if (rate_limiter_is_blocked(server->rate_limiter, request.client_ip))
-            {
+            if (rate_limiter_is_blocked(server->rate_limiter, request.client_ip)) {
                 http_send_error(client_fd, 429, NULL,
                                 "Request blocked by the server rate limiter.\n");
                 close(client_fd);
@@ -145,29 +132,32 @@ static void *acceptor_thread(void *argument)
             }
 
             int parse_result = http_read_request(client_fd, &request);
-            if (parse_result != 0)
-            {
+            if (parse_result != 0) {
                 reject_bad_request(client_fd, parse_result);
                 close(client_fd);
                 atomic_fetch_sub(&server->active_connections, 1);
                 continue;
             }
 
+            request.accepted_at_ns = mws_monotonic_ns();
             request.estimated_bytes = http_estimate_size(server->config.document_root, &request);
-            if (queue_push(&server->queue, &request) == -1)
-            {
+            if (queue_push(&server->queue, &request) == -1) {
                 close(client_fd);
                 atomic_fetch_sub(&server->active_connections, 1);
                 if (listener_stopping)
                     break;
                 continue;
             }
+            /* Dashboard polling is excluded so its own heartbeat does not inflate traffic rate. */
+            if (strcmp(request.path, "/api/metrics") != 0)
+                atomic_fetch_add(&server->total_requests, 1);
         }
     }
 
     sem_post(&server->acceptor_done);
     return NULL;
 }
+
 
 static int configure_signals(Server *server)
 {
@@ -206,33 +196,35 @@ int run_listener(const ServerConfig *config)
     server.rate_limiter_fd = -1;
     server.config = *config;
     atomic_init(&server.next_request_id, 1000);
+    atomic_init(&server.total_requests, 0);
+    atomic_init(&server.completed_requests, 0);
+    atomic_init(&server.total_latency_ns, 0);
     atomic_init(&server.active_connections, 0);
+    for (int i = 0; i < MWS_MAX_WORKERS; i++)
+        atomic_init(&server.worker_busy[i], 0);
+    clock_gettime(CLOCK_MONOTONIC, &server.started_at);
 
-    if (configure_signals(&server) == -1)
-    {
+    if (configure_signals(&server) == -1) {
         perror("signal setup");
         return 1;
     }
 
     server.listen_fd = setup_listener_socket(server.config.port);
-    if (server.listen_fd == -1)
-    {
+    if (server.listen_fd == -1) {
         perror("listen socket");
         close(server.signal_pipe[0]);
         close(server.signal_pipe[1]);
         return 1;
     }
 
-    if (rate_limiter_open(&server.rate_limiter, &server.rate_limiter_fd) == -1)
-    {
+    if (rate_limiter_open(&server.rate_limiter, &server.rate_limiter_fd) == -1) {
         fprintf(stderr, "Warning: shared-memory rate limiter unavailable (%s); blacklist checks disabled.\n",
                 strerror(errno));
     }
 
     ipc_init_from_environment();
 
-    if (queue_init(&server.queue, MWS_QUEUE_CAPACITY, server.config.policy) == -1)
-    {
+    if (queue_init(&server.queue, MWS_QUEUE_CAPACITY, server.config.policy) == -1) {
         perror("queue_init");
         rate_limiter_close(server.rate_limiter, server.rate_limiter_fd);
         close(server.listen_fd);
@@ -242,8 +234,7 @@ int run_listener(const ServerConfig *config)
         return 1;
     }
 
-    if (sem_init(&server.acceptor_done, 0, 0) == -1)
-    {
+    if (sem_init(&server.acceptor_done, 0, 0) == -1) {
         perror("sem_init");
         queue_destroy(&server.queue);
         rate_limiter_close(server.rate_limiter, server.rate_limiter_fd);
@@ -255,18 +246,19 @@ int run_listener(const ServerConfig *config)
     }
 
     int workers_created = 0;
-    for (int i = 0; i < server.config.worker_count; i++)
-    {
-        int error = pthread_create(&server.workers[i], NULL, worker_thread, &server);
-        if (error != 0)
-        {
+    for (int i = 0; i < server.config.worker_count; i++) {
+        server.worker_contexts[i].server = &server;
+        server.worker_contexts[i].worker_index = i;
+        int error = pthread_create(&server.workers[i], NULL, worker_thread,
+                                   &server.worker_contexts[i]);
+        if (error != 0) {
             fprintf(stderr, "Unable to create worker %d: %s\n", i, strerror(error));
             break;
         }
         workers_created++;
     }
-    if (workers_created == 0)
-    {
+    server.workers_started = workers_created;
+    if (workers_created == 0) {
         fprintf(stderr, "No worker threads could be created.\n");
         queue_stop(&server.queue);
         sem_destroy(&server.acceptor_done);
@@ -285,8 +277,7 @@ int run_listener(const ServerConfig *config)
     pthread_t acceptor;
     int acceptor_error = pthread_create(&acceptor, &acceptor_attr, acceptor_thread, &server);
     pthread_attr_destroy(&acceptor_attr);
-    if (acceptor_error != 0)
-    {
+    if (acceptor_error != 0) {
         fprintf(stderr, "Unable to create acceptor thread: %s\n", strerror(acceptor_error));
         listener_stopping = 1;
         queue_stop(&server.queue);

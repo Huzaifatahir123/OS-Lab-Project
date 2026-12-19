@@ -1,38 +1,36 @@
 /*
- * MWS Control Room — front-end preview.
- * All initial values and controls are simulated locally. They do not yet
- * read from or modify the Linux server, CGI process manager or cache service.
- * A backend bridge can call window.MWSDashboard.updateMetrics(payload).
+ * MWS Control Room — live M1 telemetry client.
+ * M1 values come from GET /api/metrics. CGI, cache and security values remain
+ * unavailable until M2/M3 publish their own telemetry endpoints.
  */
 (() => {
   'use strict';
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const startedAt = Date.now();
+  const pad = (value) => String(value).padStart(2, '0');
   const state = {
-    tick: 0,
-    requests: 128,
-    connections: 24,
-    queue: 17,
-    latency: 42,
-    hitRatio: 78,
-    hits: 8412,
-    misses: 2368,
-    evictions: 146,
-    memory: 42.7,
-    maxRequests: 30,
-    lockdown: false,
-    scheduler: 'fifo',
-    cgiMode: 'ondemand',
-    cachePolicy: 'lru',
+    connected: false,
+    requestsPerSec: null,
+    totalRequests: null,
+    previousTotal: null,
+    previousSampleAt: 0,
+    connections: null,
+    queue: null,
+    queueCapacity: 128,
+    latency: null,
+    workersOnline: 0,
+    workersBusy: 0,
+    scheduler: 'FIFO',
+    workers: [],
+    chartValues: [],
     range: 60,
-    chartValues: [92, 104, 98, 116, 109, 132, 121, 145, 133, 151, 139, 164, 148, 171, 156, 178, 163, 128],
-    eventCount: 5,
-    liveConnected: false
+    cache: null,
+    cgi: null,
+    maxRequestsPreview: 30,
+    lockdownPreview: false
   };
 
-  const pad = (value) => String(value).padStart(2, '0');
   const setText = (id, value) => {
     const node = document.getElementById(id);
     if (node) node.textContent = String(value);
@@ -48,14 +46,17 @@
     node.textContent = message;
     node.classList.add('show');
     window.clearTimeout(toast.timer);
-    toast.timer = window.setTimeout(() => node.classList.remove('show'), 3400);
+    toast.timer = window.setTimeout(() => node.classList.remove('show'), 3200);
   }
 
   function updateClock() {
     const now = new Date();
     setText('clock', `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
-    const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-    setText('uptime', `${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor(elapsed / 60) % 60)}:${pad(elapsed % 60)}`);
+    const uptime = Number(window.MWS_METRICS?.uptimeSeconds);
+    if (Number.isFinite(uptime)) {
+      const seconds = Math.floor(uptime);
+      setText('uptime', `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`);
+    }
   }
 
   function drawBars(container, values, className) {
@@ -64,7 +65,8 @@
     values.forEach((value) => {
       const bar = document.createElement('span');
       bar.className = className || '';
-      bar.style.setProperty('--bar-height', `${Math.max(8, Math.min(100, value))}%`);
+      const height = state.connected ? Math.max(5, Math.min(100, Number(value) || 0)) : 5;
+      bar.style.setProperty('--bar-height', `${height}%`);
       fragment.appendChild(bar);
     });
     container.replaceChildren(fragment);
@@ -72,16 +74,25 @@
 
   function drawChart() {
     const values = state.chartValues;
-    if (!values.length) return;
+    if (!values.length) {
+      ['chartLine', 'chartArea'].forEach((id) => {
+        const node = document.getElementById(id);
+        if (node) node.setAttribute('d', 'M0 220 L900 220');
+      });
+      setText('peakRate', '—');
+      setText('averageRate', '—');
+      setText('sampleCount', '0');
+      return;
+    }
+
     const width = 900;
     const height = 220;
-    const maxValue = 200;
+    const maxValue = Math.max(10, Math.ceil(Math.max(...values) / 10) * 10);
     const xStep = values.length > 1 ? width / (values.length - 1) : width;
-    const points = values.map((value, index) => {
-      const x = index * xStep;
-      const y = height - (Math.max(0, Math.min(maxValue, value)) / maxValue) * height;
-      return { x, y };
-    });
+    const points = values.map((value, index) => ({
+      x: index * xStep,
+      y: height - (Math.max(0, Number(value) || 0) / maxValue) * height
+    }));
     const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
     const line = $('#chartLine');
     const area = $('#chartArea');
@@ -93,33 +104,118 @@
       marker.setAttribute('cx', last.x.toFixed(1));
       marker.setAttribute('cy', last.y.toFixed(1));
     }
-    setText('peakRate', Math.max(...values));
-    setText('averageRate', Math.round(values.reduce((sum, value) => sum + value, 0) / values.length));
+    [maxValue, maxValue * 0.75, maxValue * 0.5, maxValue * 0.25, 0].forEach((value, index) => {
+      setText(`chartAxis${index}`, Math.round(value));
+    });
+    setText('peakRate', Math.max(...values).toFixed(1));
+    setText('averageRate', (values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1));
     setText('sampleCount', values.length);
+
     const labels = [state.range, state.range * 0.75, state.range * 0.5, state.range * 0.25];
     labels.forEach((seconds, index) => {
+      const value = Math.round(seconds);
       const label = document.getElementById(`chartLabel${index}`);
       if (!label) return;
-      const value = Math.round(seconds);
       label.textContent = value < 60 ? `−${value}s` : `−${Math.floor(value / 60)}:${pad(value % 60)}`;
     });
   }
 
+  function renderWorkers() {
+    const list = $('#workerList');
+    if (!list) return;
+    if (!state.connected || !state.workers.length) {
+      list.innerHTML = '<p class="telemetry-empty">Waiting for live worker telemetry from M1.</p>';
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    state.workers.forEach((worker, index) => {
+      const row = document.createElement('div');
+      row.className = 'worker-row';
+      const name = document.createElement('span');
+      name.className = 'worker-name';
+      name.textContent = String(worker.name || `WK-${pad(index + 1)}`);
+      const status = document.createElement('span');
+      status.className = `worker-state ${worker.busy ? 'busy' : 'idle'}`;
+      status.textContent = worker.busy ? 'BUSY' : 'IDLE';
+      const track = document.createElement('span');
+      track.className = 'worker-bar';
+      const fill = document.createElement('i');
+      const utilization = Math.max(0, Math.min(100, Number(worker.utilization) || 0));
+      fill.style.width = `${utilization}%`;
+      track.appendChild(fill);
+      const amount = document.createElement('strong');
+      amount.textContent = `${utilization}%`;
+      row.append(name, status, track, amount);
+      fragment.appendChild(row);
+    });
+    list.replaceChildren(fragment);
+  }
+
   function renderMetrics() {
-    setText('requestsPerSec', state.requests);
+    if (!state.connected) {
+      ['requestsPerSec', 'activeConnections', 'queueDepth', 'avgLatency', 'nodeLoad', 'queuePercent', 'connectionPercent'].forEach((id) => setText(id, '—'));
+      setText('workersOnline', '—');
+      setWidth('connectionTrack', 0);
+      setWidth('queueTrack', 0);
+      setWidth('nodeLoadTrack', 0);
+      drawBars($('#requestSpark'), [], '');
+      drawBars($('#latencyBars'), [], '');
+      drawChart();
+      renderWorkers();
+      return;
+    }
+
+    setText('requestsPerSec', state.requestsPerSec.toFixed(1));
     setText('activeConnections', state.connections);
     setText('queueDepth', state.queue);
-    setText('avgLatency', state.latency);
-    setText('queuePercent', `${Math.round((state.queue / 128) * 100)}%`);
-    setText('connectionPercent', `${Math.round((state.connections / 500) * 100)}%`);
-    setWidth('connectionTrack', (state.connections / 500) * 100);
-    setWidth('queueTrack', (state.queue / 128) * 100);
-    const load = Math.min(96, 18 + Math.round((state.queue / 128) * 42 + (state.connections / 500) * 36));
-    setText('nodeLoad', `${load}%`);
-    setWidth('nodeLoadTrack', load);
+    setText('avgLatency', state.latency.toFixed(2));
+    setText('queuePercent', `${Math.round((state.queue / state.queueCapacity) * 100)}%`);
+    setText('connectionPercent', 'LIVE');
+    setWidth('connectionTrack', Math.min(100, (state.connections / 32) * 100));
+    setWidth('queueTrack', (state.queue / state.queueCapacity) * 100);
+    const busyPercent = state.workersOnline > 0 ? (state.workersBusy / state.workersOnline) * 100 : 0;
+    setText('nodeLoad', `${Math.round(busyPercent)}%`);
+    setWidth('nodeLoadTrack', busyPercent);
+    setText('workersOnline', `${state.workersOnline} / ${state.workersOnline}`);
+    setText('schedulerLabel', state.scheduler);
     drawBars($('#requestSpark'), state.chartValues.slice(-12), '');
-    drawBars($('#latencyBars'), state.chartValues.slice(-10).map((value) => 100 - value / 2), '');
+    drawBars($('#latencyBars'), state.chartValues.slice(-10).map((value) => Math.min(100, value * 2)), '');
     drawChart();
+    renderWorkers();
+  }
+
+  function renderCache() {
+    const cache = state.cache;
+    if (!cache) {
+      setText('hitRatio', '—');
+      setText('cacheHits', '—');
+      setText('cacheMisses', '—');
+      setText('evictions', '—');
+      setText('memoryUsed', '—');
+      const donut = $('#cacheDonut');
+      if (donut) donut.style.background = 'conic-gradient(#303a40 0 100%)';
+      setWidth('memoryTrack', 0);
+      return;
+    }
+    const ratio = Math.max(0, Math.min(100, Number(cache.hitRatio) || 0));
+    setText('hitRatio', `${ratio.toFixed(1)}%`);
+    setText('cacheHits', Number(cache.hits || 0).toLocaleString());
+    setText('cacheMisses', Number(cache.misses || 0).toLocaleString());
+    setText('evictions', Number(cache.evictions || 0).toLocaleString());
+    setText('memoryUsed', Number(cache.memoryUsedMb || 0).toFixed(1));
+    const donut = $('#cacheDonut');
+    if (donut) donut.style.background = `conic-gradient(var(--ice) 0 ${ratio}%, #303a40 ${ratio}% 100%)`;
+    setWidth('memoryTrack', (Number(cache.memoryUsedMb || 0) / Number(cache.capacityMb || 64)) * 100);
+  }
+
+  function setConnectionStatus(kind, message) {
+    const badge = $('.demo-badge');
+    const note = $('#connectionNote');
+    if (badge) {
+      badge.classList.toggle('live-badge', kind === 'live');
+      badge.innerHTML = `<span></span> ${kind === 'live' ? 'M1 LIVE' : kind === 'offline' ? 'SERVER OFFLINE' : 'CONNECTING'}`;
+    }
+    if (note) note.innerHTML = `<span class="status-light"></span> ${message}`;
   }
 
   function statusClass(status) {
@@ -132,21 +228,17 @@
   function addEvent(moduleName, eventName, detail, result = 'OK') {
     const body = $('#eventRows');
     if (!body) return;
+    const placeholder = $('.empty-events', body);
+    if (placeholder) placeholder.remove();
     const now = new Date();
     const row = document.createElement('tr');
-    const values = [
-      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
-      moduleName,
-      eventName,
-      detail,
-      result
-    ];
+    const values = [`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`, moduleName, eventName, detail, result];
     values.forEach((value, index) => {
       const cell = document.createElement('td');
       if (index === 1) {
         const chip = document.createElement('span');
-        const chipMap = { M1: 'm1-chip', M2: 'm2-chip', M3: 'm3-chip', SH: 'sh-chip' };
-        chip.className = `module-chip ${chipMap[moduleName] || 'm1-chip'}`;
+        const map = { M1: 'm1-chip', M2: 'm2-chip', M3: 'm3-chip', SH: 'sh-chip' };
+        chip.className = `module-chip ${map[moduleName] || 'm1-chip'}`;
         chip.textContent = value;
         cell.appendChild(chip);
       } else if (index === 4) {
@@ -154,66 +246,95 @@
         pill.className = `result-pill ${statusClass(result)}`;
         pill.textContent = value;
         cell.appendChild(pill);
-      } else {
-        cell.textContent = value;
-      }
+      } else cell.textContent = value;
       row.appendChild(cell);
     });
     body.prepend(row);
-    while (body.children.length > 20) body.lastElementChild.remove();
-    state.eventCount = body.children.length;
-    setText('eventCount', pad(state.eventCount));
+    while (body.children.length > 30) body.lastElementChild.remove();
     filterEvents();
   }
 
   function filterEvents() {
     const query = ($('#eventSearch')?.value || '').trim().toLowerCase();
-    const rows = $$('#eventRows tr');
     let visible = 0;
-    rows.forEach((row) => {
+    $$('#eventRows tr').forEach((row) => {
       const match = !query || row.textContent.toLowerCase().includes(query);
       row.hidden = !match;
-      if (match) visible += 1;
+      if (match && !row.classList.contains('empty-events')) visible++;
     });
     setText('eventCount', pad(visible));
   }
 
-  function renderCache() {
-    const safeRatio = Math.max(0, Math.min(100, state.hitRatio));
-    setText('hitRatio', `${safeRatio}%`);
-    setText('cacheHits', state.hits.toLocaleString());
-    setText('cacheMisses', state.misses.toLocaleString());
-    setText('evictions', state.evictions.toLocaleString());
-    setText('memoryUsed', state.memory.toFixed(1));
-    const donut = $('#cacheDonut');
-    if (donut) {
-      donut.style.background = `conic-gradient(var(--ice) 0 ${safeRatio}%, #303a40 ${safeRatio}% 100%)`;
-      donut.setAttribute('aria-label', `Cache hit ratio ${safeRatio} percent`);
+  let lastSampleTotal = null;
+  let lastSampleTime = 0;
+
+  function updateMetrics(payload) {
+    if (!payload || payload.source !== 'm1') throw new Error('Unexpected metrics response');
+    const now = performance.now();
+    const total = Number(payload.requestsTotal);
+    if (Number.isFinite(total)) {
+      if (lastSampleTotal !== null && lastSampleTime > 0 && now > lastSampleTime) {
+        const elapsedSeconds = (now - lastSampleTime) / 1000;
+        const delta = Math.max(0, total - lastSampleTotal);
+        state.requestsPerSec = delta / elapsedSeconds;
+        state.chartValues.push(state.requestsPerSec);
+        if (state.chartValues.length > state.range) state.chartValues.shift();
+      } else {
+        state.requestsPerSec = 0;
+        state.chartValues.push(0);
+      }
+      lastSampleTotal = total;
+      lastSampleTime = now;
+      state.totalRequests = total;
     }
-    setWidth('memoryTrack', (state.memory / 64) * 100);
+
+    state.connections = Math.max(0, Number(payload.activeConnections) || 0);
+    state.queue = Math.max(0, Number(payload.queueDepth) || 0);
+    state.queueCapacity = Math.max(1, Number(payload.queueCapacity) || 128);
+    state.latency = Math.max(0, Number(payload.avgLatencyMs) || 0);
+    if (payload.acceptor && typeof payload.acceptor === 'object') {
+      state.workersOnline = Math.max(0, Number(payload.acceptor.workersOnline) || 0);
+      state.workersBusy = Math.max(0, Number(payload.acceptor.workersBusy) || 0);
+      state.scheduler = String(payload.acceptor.scheduler || 'UNKNOWN').toUpperCase();
+      $$('[data-scheduler]').forEach((button) => {
+        const active = button.dataset.scheduler.toUpperCase() === state.scheduler;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      state.workers = Array.isArray(payload.acceptor.workers) ? payload.acceptor.workers : [];
+    }
+    window.MWS_METRICS = payload;
+    state.connected = true;
+    setConnectionStatus('live', 'M1 LIVE · M2 / M3 TELEMETRY NOT CONNECTED');
+    setText('snapshotStatus', 'M1 live · M2 / M3 pending');
+    setText('snapshotM1', 'ONLINE');
+    setWidth('snapshotM1Bar', 100);
+    renderMetrics();
+    updateClock();
   }
 
-  function demoTick() {
-    if (state.liveConnected) return;
-    state.tick += 1;
-    state.requests = Math.max(22, Math.min(198, state.requests + Math.round((Math.random() - 0.49) * 15)));
-    state.connections = Math.max(0, Math.min(120, state.connections + Math.round((Math.random() - 0.5) * 5)));
-    state.queue = Math.max(0, Math.min(128, state.queue + Math.round((Math.random() - 0.55) * 8)));
-    state.latency = Math.max(12, Math.min(160, state.latency + Math.round((Math.random() - 0.52) * 7)));
-    state.chartValues.push(state.requests);
-    const maxPoints = state.range === 60 ? 18 : state.range === 300 ? 28 : 40;
-    if (state.chartValues.length > maxPoints) state.chartValues.shift();
-    renderMetrics();
-
-    if (state.tick % 4 === 0) {
-      const samples = [
-        ['M1', 'REQUEST_ACCEPTED', 'GET /index.html · 127.0.0.1', '200 OK'],
-        ['M2', 'CGI_COMPLETED', '/cgi-bin/report.py · 184 ms', '200 OK'],
-        ['M3', 'CACHE_HIT', '/style.css · 12.4 KB', 'SERVED'],
-        ['M1', 'QUEUE_DISPATCH', `request_id=${10482 + state.tick} · worker=WK-0${1 + (state.tick % 4)}`, 'DISPATCHED'],
-        ['SH', 'RATE_CHECK', '127.0.0.1 · token bucket', 'ALLOWED']
-      ];
-      addEvent(...samples[Math.floor(Math.random() * samples.length)]);
+  async function pollMetrics() {
+    try {
+      const response = await fetch(`/api/metrics?_=${Date.now()}`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) throw new Error(`Metrics endpoint returned HTTP ${response.status}`);
+      const payload = await response.json();
+      updateMetrics(payload);
+    } catch (error) {
+      if (!state.connected) {
+        setConnectionStatus('offline', 'M1 METRICS ENDPOINT UNAVAILABLE');
+        setText('snapshotStatus', 'M1 telemetry unavailable');
+        setText('snapshotM1', 'OFFLINE');
+        setWidth('snapshotM1Bar', 0);
+        renderMetrics();
+      } else {
+        setConnectionStatus('offline', 'TELEMETRY CONNECTION LOST · LAST VALUES SHOWN');
+        setText('snapshotStatus', 'M1 connection lost · last values shown');
+      }
+      console.warn('MWS metrics polling failed:', error.message);
     }
   }
 
@@ -225,7 +346,6 @@
     });
   }
 
-  // Scroll position updates the active navigation link.
   const navLinks = $$('[data-nav]');
   const navSections = navLinks.map((link) => document.getElementById(link.dataset.nav)).filter(Boolean);
   if ('IntersectionObserver' in window) {
@@ -238,183 +358,74 @@
     navSections.forEach((section) => observer.observe(section));
   }
 
-  // All controls below are demo-only until connected to real backend endpoints.
+  // These selectors remain preview controls until the matching backend command APIs are added.
   const schedulerButtons = $$('[data-scheduler]');
   schedulerButtons.forEach((button) => button.addEventListener('click', () => {
-    state.scheduler = button.dataset.scheduler;
-    setPressed(schedulerButtons, button);
-    setText('schedulerLabel', state.scheduler.toUpperCase());
-    addEvent('M1', 'SCHEDULER_CHANGED', `policy=${state.scheduler.toUpperCase()}`, 'PREVIEW');
-    toast(`Preview only: scheduler set to ${state.scheduler.toUpperCase()}. The C server is not changed.`);
+    toast('Preview only: restart M1 with --scheduler fifo or --scheduler srpt to change the actual policy.');
   }));
-
   const cgiButtons = $$('[data-cgi-mode]');
   cgiButtons.forEach((button) => button.addEventListener('click', () => {
-    state.cgiMode = button.dataset.cgiMode;
-    setPressed(cgiButtons, button);
-    $$('.choice-card i').forEach((icon) => { icon.textContent = icon.closest('button') === button ? '✓' : '○'; });
-    const label = state.cgiMode === 'prefork' ? 'PRE-FORKED WARM POOL' : 'FORK-ON-DEMAND';
-    addEvent('M2', 'PROCESS_STRATEGY', `mode=${label}`, 'PREVIEW');
-    toast(`Preview only: CGI strategy changed to ${label}. M2 is not controlled by this button.`);
+    toast('Preview only: CGI process mode is selected when the CGI service is started.');
   }));
-
   const cacheButtons = $$('[data-cache-policy]');
   cacheButtons.forEach((button) => button.addEventListener('click', () => {
-    state.cachePolicy = button.dataset.cachePolicy;
-    setPressed(cacheButtons, button);
-    addEvent('M3', 'EVICTION_POLICY', `policy=${state.cachePolicy.toUpperCase()}`, 'PREVIEW');
-    toast(`Preview only: cache policy set to ${state.cachePolicy.toUpperCase()}. M3 is not changed.`);
+    toast('Preview only: the live cache policy must be configured through M3.');
   }));
 
   $('#rateLimitSlider')?.addEventListener('input', (event) => {
-    state.maxRequests = Number(event.target.value);
-    setText('rateLimitValue', state.maxRequests);
+    state.maxRequestsPreview = Number(event.target.value);
+    setText('rateLimitValue', state.maxRequestsPreview);
   });
-  $('#rateLimitSlider')?.addEventListener('change', () => {
-    addEvent('SH', 'RATE_LIMIT_UPDATED', `max_requests_per_sec=${state.maxRequests}`, 'PREVIEW');
-    toast(`Preview only: displayed limit set to ${state.maxRequests} requests per second.`);
-  });
-
+  $('#rateLimitSlider')?.addEventListener('change', () => toast('Preview only: this slider does not yet update the shared-memory token bucket.'));
   $('#lockdownToggle')?.addEventListener('click', (event) => {
-    state.lockdown = !state.lockdown;
-    event.currentTarget.setAttribute('aria-checked', String(state.lockdown));
-    $('#shield')?.classList.toggle('lockdown', state.lockdown);
-    setText('shieldState', state.lockdown ? 'LOCKDOWN PREVIEW' : 'GUARD ACTIVE');
-    setText('snapshotShield', state.lockdown ? 'LOCKDOWN' : 'ACTIVE');
-    setWidth('shieldTrack', state.lockdown ? 100 : 92);
-    addEvent('SH', state.lockdown ? 'EMERGENCY_LOCKDOWN' : 'LOCKDOWN_RELEASED', 'operator action · local preview', state.lockdown ? 'PREVIEW ON' : 'PREVIEW OFF');
-    toast(state.lockdown ? 'Lockdown preview enabled. No live traffic has been blocked.' : 'Lockdown preview released. No live server setting was changed.');
+    state.lockdownPreview = !state.lockdownPreview;
+    event.currentTarget.setAttribute('aria-checked', String(state.lockdownPreview));
+    $('#shield')?.classList.toggle('lockdown', state.lockdownPreview);
+    setText('shieldState', state.lockdownPreview ? 'LOCKDOWN PREVIEW' : 'GUARD PREVIEW');
+    toast('Preview only: emergency lockdown is not connected to the shared-memory rate limiter.');
   });
-
   $('#ipTable')?.addEventListener('click', (event) => {
     const button = event.target.closest('[data-unban]');
     if (!button) return;
-    const row = button.closest('.ip-row');
-    const ip = row?.querySelector('code')?.textContent || 'unknown IP';
-    row?.remove();
-    const count = $$('#ipTable .ip-row').length;
-    setText('bannedCount', `${pad(count)} ENTRIES`);
-    addEvent('SH', 'IP_REMOVE_PREVIEW', `${ip} · removed from sample list`, 'PREVIEW');
-    toast(`${ip} removed from the sample list only. The shared-memory blacklist is unchanged.`);
+    toast('IP unban is not connected to the shared-memory blacklist yet.');
   });
-
-  $('#flushCache')?.addEventListener('click', () => {
-    addEvent('M3', 'CACHE_FLUSH_REQUESTED', 'manual snapshot flush · local preview', 'QUEUED');
-    toast('Preview only: flush request recorded in the event log. The cache service was not signalled.');
-  });
-
+  $('#flushCache')?.addEventListener('click', () => toast('Cache flush is not connected to the M3 service yet.'));
   $('#eventSearch')?.addEventListener('input', filterEvents);
   $('#clearEvents')?.addEventListener('click', () => {
     const body = $('#eventRows');
     if (body) body.replaceChildren();
     setText('eventCount', '00');
-    toast('Event view cleared. This does not delete backend logs.');
+    toast('Local event view cleared. Backend logs are not affected.');
   });
 
   const rangeButtons = $$('[data-range]');
   rangeButtons.forEach((button) => button.addEventListener('click', () => {
     state.range = Number(button.dataset.range);
     setPressed(rangeButtons, button);
-    const desired = state.range === 60 ? 18 : state.range === 300 ? 28 : 40;
-    while (state.chartValues.length < desired) {
-      const last = state.chartValues[0] ?? state.requests;
-      state.chartValues.unshift(Math.max(10, Math.min(198, last + Math.round((Math.random() - 0.5) * 18))));
-    }
-    while (state.chartValues.length > desired) state.chartValues.shift();
+    while (state.chartValues.length > state.range) state.chartValues.shift();
     drawChart();
-    toast(`Chart preview range set to ${state.range === 60 ? '1 minute' : state.range === 300 ? '5 minutes' : '15 minutes'}. Historical backend data is not connected.`);
   }));
 
   const dialog = $('#infoDialog');
-  $('#helpButton')?.addEventListener('click', () => {
-    if (typeof dialog?.showModal === 'function') dialog.showModal();
-    else toast('This browser does not support the information dialog.');
-  });
+  $('#helpButton')?.addEventListener('click', () => dialog?.showModal?.());
   $('#closeHelp')?.addEventListener('click', () => dialog?.close());
-  dialog?.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
+  dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
 
   window.MWSDashboard = {
-    updateMetrics(payload = {}) {
-      state.liveConnected = true;
-      const badge = $('.demo-badge');
-      if (badge) {
-        badge.classList.add('live-badge');
-        badge.innerHTML = '<span></span> LIVE TELEMETRY';
-      }
-      const map = {
-        requestsPerSec: 'requests',
-        activeConnections: 'connections',
-        queueDepth: 'queue',
-        avgLatency: 'latency'
-      };
-      Object.entries(map).forEach(([incomingKey, stateKey]) => {
-        if (Object.prototype.hasOwnProperty.call(payload, incomingKey) && Number.isFinite(Number(payload[incomingKey]))) {
-          state[stateKey] = Number(payload[incomingKey]);
-        }
-      });
-      renderMetrics();
-      if (payload.cache && typeof payload.cache === 'object') {
-        const cacheMap = { hitRatio: 'hitRatio', hits: 'hits', misses: 'misses', evictions: 'evictions', memoryUsedMb: 'memory' };
-        Object.entries(cacheMap).forEach(([incomingKey, stateKey]) => {
-          if (Object.prototype.hasOwnProperty.call(payload.cache, incomingKey) && Number.isFinite(Number(payload.cache[incomingKey]))) {
-            state[stateKey] = Number(payload.cache[incomingKey]);
-          }
-        });
-        renderCache();
-      }
-      if (payload.cgi && typeof payload.cgi === 'object') {
-        const cgiMap = { activePids: 'activePids', timeoutKills: 'timeoutKills', medianRuntimeMs: 'cgiRuntime' };
-        Object.entries(cgiMap).forEach(([incomingKey, elementId]) => {
-          if (Object.prototype.hasOwnProperty.call(payload.cgi, incomingKey) && Number.isFinite(Number(payload.cgi[incomingKey]))) {
-            setText(elementId, elementId === 'cgiRuntime' ? `${payload.cgi[incomingKey]} ms` : payload.cgi[incomingKey]);
-          }
-        });
-      }
-      if (payload.acceptor && typeof payload.acceptor === 'object') {
-        if (Object.prototype.hasOwnProperty.call(payload.acceptor, 'scheduler')) {
-          setText('schedulerLabel', String(payload.acceptor.scheduler).toUpperCase());
-        }
-        if (Array.isArray(payload.acceptor.workers)) {
-          const workerList = $('#workerList');
-          if (workerList) {
-            workerList.replaceChildren();
-            payload.acceptor.workers.forEach((worker, index) => {
-              const row = document.createElement('div');
-              row.className = 'worker-row';
-              const name = document.createElement('span');
-              name.className = 'worker-name';
-              name.textContent = String(worker.name || `WK-${pad(index + 1)}`);
-              const status = document.createElement('span');
-              status.className = `worker-state ${worker.busy ? 'busy' : 'idle'}`;
-              status.textContent = worker.busy ? 'BUSY' : 'IDLE';
-              const track = document.createElement('span');
-              track.className = 'worker-bar';
-              const fill = document.createElement('i');
-              fill.style.width = `${Math.max(0, Math.min(100, Number(worker.utilization) || 0))}%`;
-              track.appendChild(fill);
-              const amount = document.createElement('strong');
-              amount.textContent = `${Math.max(0, Math.min(100, Number(worker.utilization) || 0))}%`;
-              row.append(name, status, track, amount);
-              workerList.appendChild(row);
-            });
-          }
-        }
-      }
-    },
+    updateMetrics,
     addEvent,
-    setDemoValues(values = {}) {
-      Object.assign(state, values);
-      renderMetrics();
-      renderCache();
-    }
+    updateCacheMetrics(cache) { state.cache = cache; renderCache(); },
+    updateCgiMetrics(cgi) { state.cgi = cgi; },
+    setDemoValues() { toast('Demo values are disabled. The dashboard only displays metrics received from the backend.'); }
   };
 
-  updateClock();
+  // Initial state is deliberately blank: no fabricated counters or event samples.
+  setConnectionStatus('connecting', 'CONNECTING TO M1 METRICS API');
   renderMetrics();
   renderCache();
   filterEvents();
+  updateClock();
+  pollMetrics();
+  window.setInterval(pollMetrics, 1000);
   window.setInterval(updateClock, 1000);
-  window.setInterval(demoTick, 1900);
 })();

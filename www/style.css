@@ -479,3 +479,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Honest empty states for backend modules whose telemetry is not connected yet. */
+.telemetry-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: rgba(255,255,255,.015);
+  font: 9px/1.7 var(--mono);
+  letter-spacing: .3px;
+}
+.empty-events td {
+  padding: 22px 13px;
+  color: var(--dim);
+  text-align: center;
+  font: 9px var(--mono);
+}
+
+button:disabled, input:disabled {
+  cursor: not-allowed !important;
+  opacity: .42;
+  filter: saturate(.45);
+}

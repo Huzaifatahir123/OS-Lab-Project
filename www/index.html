@@ -32,8 +32,8 @@
           <div class="node-card-heading"><span class="status-light"></span> LOCAL NODE <span class="node-id">01</span></div>
           <strong>Ubuntu / x86_64</strong>
           <span class="node-description">HTTP/1.1 · POSIX runtime</span>
-          <div class="node-meter" aria-label="Illustrative node load"><span id="nodeLoadTrack"></span></div>
-          <div class="node-card-foot"><span>DEMO LOAD</span><strong id="nodeLoad">--%</strong></div>
+          <div class="node-meter" aria-label="Live worker occupancy"><span id="nodeLoadTrack"></span></div>
+          <div class="node-card-foot"><span>WORKER BUSY</span><strong id="nodeLoad">—</strong></div>
         </div>
         <div class="sidebar-caption"><span>MWS / LAB BUILD</span><span>v0.2</span></div>
       </div>
@@ -43,7 +43,7 @@
       <header class="topbar">
         <div class="breadcrumb"><span>OPERATIONS</span><span class="breadcrumb-slash">/</span><strong>OVERVIEW</strong></div>
         <div class="topbar-tools">
-          <span class="demo-badge"><span></span> DEMO DATA</span>
+          <span class="demo-badge"><span></span> CONNECTING</span>
           <span class="topbar-divider"></span>
           <time id="clock">--:--:--</time>
           <button class="quiet-button" id="helpButton" type="button">ABOUT</button>
@@ -57,7 +57,7 @@
           <p class="hero-description">Follow traffic through the server — from the first accepted socket to CGI execution, cached responses and the final byte delivered.</p>
           <div class="hero-actions">
             <a class="primary-link" href="#acceptor">Explore the modules <span aria-hidden="true">↘</span></a>
-            <span class="hero-note"><span class="status-light"></span> LOCAL PREVIEW · NOT LIVE TELEMETRY</span>
+            <span class="hero-note" id="connectionNote"><span class="status-light"></span> CONNECTING TO M1 METRICS API</span>
           </div>
         </div>
         <div class="route-card" aria-label="Illustration of the request path through the modules">
@@ -80,26 +80,26 @@
       <section class="metric-grid" aria-label="Server overview metrics">
         <article class="metric-card metric-requests">
           <div class="metric-card-top"><span>THROUGHPUT</span><span class="metric-icon">↗</span></div>
-          <div class="metric-main"><strong id="requestsPerSec">128</strong><span>req / sec</span></div>
-          <div class="metric-card-bottom"><span class="metric-accent">CURRENT WINDOW</span><span id="requestTrend">+8.4%</span></div>
+          <div class="metric-main"><strong id="requestsPerSec">—</strong><span>req / sec</span></div>
+          <div class="metric-card-bottom"><span class="metric-accent">CURRENT WINDOW</span><span id="requestTrend">LIVE SAMPLE</span></div>
           <div class="mini-bars" id="requestSpark" aria-hidden="true"></div>
         </article>
         <article class="metric-card metric-connections">
           <div class="metric-card-top"><span>OPEN CONNECTIONS</span><span class="metric-icon">⌁</span></div>
-          <div class="metric-main"><strong id="activeConnections">24</strong><span>TCP sockets</span></div>
-          <div class="metric-card-bottom"><span class="metric-accent">CAPACITY 500</span><span id="connectionPercent">5%</span></div>
+          <div class="metric-main"><strong id="activeConnections">—</strong><span>TCP sockets</span></div>
+          <div class="metric-card-bottom"><span class="metric-accent">LIVE GAUGE</span><span id="connectionPercent">—</span></div>
           <div class="metric-progress"><span id="connectionTrack"></span></div>
         </article>
         <article class="metric-card metric-queue">
           <div class="metric-card-top"><span>REQUEST QUEUE</span><span class="metric-icon">▤</span></div>
-          <div class="metric-main"><strong id="queueDepth">17</strong><span>of 128 slots</span></div>
-          <div class="metric-card-bottom"><span class="metric-accent">BOUNDED RING BUFFER</span><span id="queuePercent">13%</span></div>
+          <div class="metric-main"><strong id="queueDepth">—</strong><span>of 128 slots</span></div>
+          <div class="metric-card-bottom"><span class="metric-accent">BOUNDED RING BUFFER</span><span id="queuePercent">—</span></div>
           <div class="metric-progress"><span id="queueTrack"></span></div>
         </article>
         <article class="metric-card metric-latency">
           <div class="metric-card-top"><span>RESPONSE TIME</span><span class="metric-icon">◷</span></div>
-          <div class="metric-main"><strong id="avgLatency">42</strong><span>milliseconds</span></div>
-          <div class="metric-card-bottom"><span class="metric-accent">LAST SAMPLE WINDOW</span><span id="latencyTrend">−3.1%</span></div>
+          <div class="metric-main"><strong id="avgLatency">—</strong><span>milliseconds</span></div>
+          <div class="metric-card-bottom"><span class="metric-accent">LAST SAMPLE WINDOW</span><span id="latencyTrend">SINCE START</span></div>
           <div class="latency-line" id="latencyBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </article>
       </section>
@@ -111,10 +111,10 @@
             <div class="chart-toolbar"><span class="chart-legend"><i></i> REQUESTS / SEC</span><div class="segmented" role="group" aria-label="Chart display range"><button type="button" class="active" data-range="60" aria-pressed="true">1 MIN</button><button type="button" data-range="300" aria-pressed="false">5 MIN</button><button type="button" data-range="900" aria-pressed="false">15 MIN</button></div></div>
           </div>
           <div class="chart-layout">
-            <div class="chart-axis"><span>200</span><span>150</span><span>100</span><span>50</span><span>0</span></div>
+            <div class="chart-axis"><span id="chartAxis0">—</span><span id="chartAxis1">—</span><span id="chartAxis2">—</span><span id="chartAxis3">—</span><span id="chartAxis4">0</span></div>
             <div class="chart-stage">
               <div class="chart-gridlines"><i></i><i></i><i></i><i></i><i></i></div>
-              <svg class="traffic-chart" viewBox="0 0 900 240" preserveAspectRatio="none" role="img" aria-label="Simulated incoming requests per second">
+              <svg class="traffic-chart" viewBox="0 0 900 240" preserveAspectRatio="none" role="img" aria-label="Incoming requests per second measured by M1">
                 <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#c9f36b" stop-opacity=".20"/><stop offset="100%" stop-color="#c9f36b" stop-opacity="0"/></linearGradient></defs>
                 <path id="chartArea" d="M0 140 L900 140 L900 240 L0 240 Z" fill="url(#chartFill)"/>
                 <path id="chartLine" d="M0 140 L900 140" fill="none" stroke="#c9f36b" stroke-width="3" vector-effect="non-scaling-stroke"/>
@@ -123,85 +123,74 @@
               <div class="chart-xlabels"><span id="chartLabel0">−60s</span><span id="chartLabel1">−45s</span><span id="chartLabel2">−30s</span><span id="chartLabel3">−15s</span><span>NOW</span></div>
             </div>
           </div>
-          <div class="chart-summary"><div><span>PEAK RATE</span><strong><span id="peakRate">178</span> <small>req/s</small></strong></div><div><span>AVERAGE RATE</span><strong><span id="averageRate">137</span> <small>req/s</small></strong></div><div><span>SAMPLE POINTS</span><strong><span id="sampleCount">18</span> <small>points</small></strong></div></div>
-          <div class="demo-note"><span>i</span> Preview values are simulated. This interface is not yet connected to the live C services.</div>
+          <div class="chart-summary"><div><span>PEAK RATE</span><strong><span id="peakRate">—</span> <small>req/s</small></strong></div><div><span>AVERAGE RATE</span><strong><span id="averageRate">—</span> <small>req/s</small></strong></div><div><span>SAMPLE POINTS</span><strong><span id="sampleCount">0</span> <small>points</small></strong></div></div>
+          <div class="demo-note"><span>i</span> M1 metrics are live from /api/metrics. M2, M3 and security values will remain blank until those services publish telemetry.</div>
         </article>
 
         <aside class="surface snapshot-panel" aria-labelledby="snapshotTitle">
           <div class="section-kicker">SYSTEM SNAPSHOT</div>
           <h2 id="snapshotTitle">At a glance</h2>
           <p class="section-description">The request path, one local node.</p>
-          <div class="snapshot-status"><span class="status-light"></span><strong>All preview services nominal</strong></div>
+          <div class="snapshot-status"><span class="status-light"></span><strong id="snapshotStatus">Connecting to M1 telemetry…</strong></div>
           <div class="snapshot-list">
-            <div><span>M1 / ACCEPTOR</span><strong>READY</strong><i class="snapshot-bar"><b style="width:86%"></b></i></div>
-            <div><span>M2 / CGI RUNTIME</span><strong>READY</strong><i class="snapshot-bar"><b style="width:68%"></b></i></div>
-            <div><span>M3 / CACHE ENGINE</span><strong>READY</strong><i class="snapshot-bar"><b style="width:74%"></b></i></div>
-            <div><span>SH / RATE SHIELD</span><strong id="snapshotShield">ACTIVE</strong><i class="snapshot-bar"><b id="shieldTrack" style="width:92%"></b></i></div>
+            <div><span>M1 / ACCEPTOR</span><strong id="snapshotM1">CONNECTING</strong><i class="snapshot-bar"><b id="snapshotM1Bar" style="width:0%"></b></i></div>
+            <div><span>M2 / CGI RUNTIME</span><strong>PENDING</strong><i class="snapshot-bar"><b style="width:0%"></b></i></div>
+            <div><span>M3 / CACHE ENGINE</span><strong>PENDING</strong><i class="snapshot-bar"><b style="width:0%"></b></i></div>
+            <div><span>SH / RATE SHIELD</span><strong id="snapshotShield">PARTIAL</strong><i class="snapshot-bar"><b id="shieldTrack" style="width:0%"></b></i></div>
           </div>
           <div class="snapshot-footer"><span>SESSION UPTIME</span><strong id="uptime">00:00:00</strong></div>
         </aside>
       </section>
 
       <section class="modules-section" aria-label="Server modules">
-        <div class="section-intro"><div><div class="section-kicker">02 — SERVICE WORKSPACES</div><h2>Inside the server</h2><p class="section-description">Three modules. One request lifecycle.</p></div><span class="section-side-note">SELECT A MODULE TO INSPECT ITS PREVIEW</span></div>
+        <div class="section-intro"><div><div class="section-kicker">02 — SERVICE WORKSPACES</div><h2>Inside the server</h2><p class="section-description">Three modules. One request lifecycle.</p></div><span class="section-side-note">M1 LIVE · M2 / M3 TELEMETRY PENDING</span></div>
 
         <article class="surface module-card module-acceptor" id="acceptor" aria-labelledby="acceptorTitle">
           <div class="module-identity"><span class="module-number">M1</span><div><span class="module-domain">INGRESS / SCHEDULING</span><h3 id="acceptorTitle">Acceptor <em>&amp;</em> thread pool</h3><p>Connection intake, bounded queue and worker orchestration.</p></div></div>
           <div class="module-content acceptor-content">
-            <div class="module-stat-row"><div class="module-stat"><span>WORKERS ONLINE</span><strong id="workersOnline">04<span> / 04</span></strong></div><div class="module-stat"><span>QUEUE CAPACITY</span><strong>128</strong></div><div class="module-stat"><span>ACTIVE POLICY</span><strong id="schedulerLabel">FIFO</strong></div></div>
-            <div class="worker-area"><div class="subsection-heading"><span>WORKER UTILIZATION</span><small>BUSY / IDLE</small></div><div class="worker-list" id="workerList">
-              <div class="worker-row"><span class="worker-name">WK-01</span><span class="worker-state busy">BUSY</span><span class="worker-bar"><i style="width:78%"></i></span><strong>78%</strong></div>
-              <div class="worker-row"><span class="worker-name">WK-02</span><span class="worker-state idle">IDLE</span><span class="worker-bar"><i style="width:24%"></i></span><strong>24%</strong></div>
-              <div class="worker-row"><span class="worker-name">WK-03</span><span class="worker-state busy">BUSY</span><span class="worker-bar"><i style="width:91%"></i></span><strong>91%</strong></div>
-              <div class="worker-row"><span class="worker-name">WK-04</span><span class="worker-state busy">BUSY</span><span class="worker-bar"><i style="width:56%"></i></span><strong>56%</strong></div>
-            </div></div>
-            <div class="module-controls"><div><span class="control-label">SCHEDULING POLICY</span><div class="segmented policy-switch" role="group" aria-label="Request scheduling policy"><button type="button" class="active" data-scheduler="fifo" aria-pressed="true">FIFO</button><button type="button" data-scheduler="srpt" aria-pressed="false">SRPT</button></div></div><span class="implementation-note">SEMAPHORE + MUTEX<br>BOUNDED RING BUFFER</span></div>
+            <div class="module-stat-row"><div class="module-stat"><span>WORKERS ONLINE</span><strong id="workersOnline">—</strong></div><div class="module-stat"><span>QUEUE CAPACITY</span><strong>128</strong></div><div class="module-stat"><span>ACTIVE POLICY</span><strong id="schedulerLabel">—</strong></div></div>
+            <div class="worker-area"><div class="subsection-heading"><span>WORKER UTILIZATION</span><small>BUSY / IDLE</small></div><div class="worker-list" id="workerList"><p class="telemetry-empty">Waiting for live worker telemetry from M1.</p></div></div>
+            <div class="module-controls"><div><span class="control-label">SCHEDULING POLICY</span><div class="segmented policy-switch" role="group" aria-label="Request scheduling policy"><button type="button" data-scheduler="fifo" aria-pressed="false" disabled title="Change the actual policy by restarting M1 with --scheduler fifo or srpt">FIFO</button><button type="button" data-scheduler="srpt" aria-pressed="false" disabled title="Change the actual policy by restarting M1 with --scheduler fifo or srpt">SRPT</button></div></div><span class="implementation-note">SEMAPHORE + MUTEX<br>BOUNDED RING BUFFER</span></div>
           </div>
         </article>
 
         <article class="surface module-card module-cgi" id="cgi" aria-labelledby="cgiTitle">
           <div class="module-identity"><span class="module-number">M2</span><div><span class="module-domain">DYNAMIC / EXECUTION</span><h3 id="cgiTitle">CGI runtime</h3><p>Isolated scripts with measured execution.</p></div></div>
           <div class="module-content">
-            <div class="module-stat-row three-stats"><div class="module-stat"><span>ACTIVE PIDs</span><strong id="activePids">03</strong></div><div class="module-stat"><span>TIMEOUT KILLS</span><strong id="timeoutKills">02</strong></div><div class="module-stat"><span>MEDIAN RUNTIME</span><strong id="cgiRuntime">184<span> ms</span></strong></div></div>
-            <div class="subsection-heading"><span>PROCESS STRATEGY</span><small>PREVIEW CONTROL</small></div>
-            <div class="choice-grid" role="group" aria-label="CGI process strategy"><button type="button" class="choice-card active" data-cgi-mode="ondemand" aria-pressed="true"><span class="choice-mark">01</span><span><strong>Fork on demand</strong><small>Spawn a child per request</small></span><i>✓</i></button><button type="button" class="choice-card" data-cgi-mode="prefork" aria-pressed="false"><span class="choice-mark">02</span><span><strong>Warm worker pool</strong><small>Reuse pre-forked workers</small></span><i>○</i></button></div>
-            <div class="subsection-heading process-heading"><span>RECENT EXECUTIONS</span><small>DEMO SAMPLES</small></div>
-            <div class="process-list"><div class="process-line"><span class="process-dot"></span><code>/cgi-bin/report.py</code><strong>184 ms</strong></div><div class="process-line"><span class="process-dot"></span><code>/cgi-bin/hello.sh</code><strong>090 ms</strong></div><div class="process-line"><span class="process-dot"></span><code>/cgi-bin/metrics.py</code><strong>310 ms</strong></div></div>
+            <div class="module-stat-row three-stats"><div class="module-stat"><span>ACTIVE PIDs</span><strong id="activePids">—</strong></div><div class="module-stat"><span>TIMEOUT KILLS</span><strong id="timeoutKills">—</strong></div><div class="module-stat"><span>MEDIAN RUNTIME</span><strong id="cgiRuntime">—</strong></div></div>
+            <div class="subsection-heading"><span>PROCESS STRATEGY</span><small>AWAITING M2</small></div>
+            <div class="choice-grid" role="group" aria-label="CGI process strategy"><button type="button" class="choice-card" data-cgi-mode="ondemand" aria-pressed="false" disabled><span class="choice-mark">01</span><span><strong>Fork on demand</strong><small>Spawn a child per request</small></span><i>✓</i></button><button type="button" class="choice-card" data-cgi-mode="prefork" aria-pressed="false" disabled><span class="choice-mark">02</span><span><strong>Warm worker pool</strong><small>Reuse pre-forked workers</small></span><i>○</i></button></div>
+            <div class="subsection-heading process-heading"><span>RECENT EXECUTIONS</span><small>AWAITING M2 TELEMETRY</small></div>
+            <div class="process-list"><p class="telemetry-empty">CGI execution records will appear when M2 publishes metrics.</p></div>
           </div>
         </article>
 
         <article class="surface module-card module-cache" id="cache" aria-labelledby="cacheTitle">
           <div class="module-identity"><span class="module-number">M3</span><div><span class="module-domain">RESPONSE / STORAGE</span><h3 id="cacheTitle">Cache engine</h3><p>Keep frequently requested responses close to the wire.</p></div></div>
           <div class="module-content">
-            <div class="cache-layout"><div class="cache-donut" id="cacheDonut" role="img" aria-label="Cache hit ratio 78 percent"><div><strong id="hitRatio">78%</strong><span>HIT RATIO</span></div></div><div class="cache-breakdown"><div><span class="cache-dot hits"></span><span>HITS</span><strong id="cacheHits">8,412</strong></div><div><span class="cache-dot misses"></span><span>MISSES</span><strong id="cacheMisses">2,368</strong></div><div><span class="cache-dot evictions"></span><span>EVICTIONS</span><strong id="evictions">146</strong></div></div></div>
-            <div class="memory-block"><div class="memory-heading"><span>MEMORY OCCUPANCY</span><strong><span id="memoryUsed">42.7</span> / 64 MB</strong></div><div class="memory-track"><i id="memoryTrack"></i></div></div>
-            <div class="module-controls cache-controls"><div><span class="control-label">EVICTION POLICY</span><div class="segmented" role="group" aria-label="Cache eviction policy"><button type="button" class="active" data-cache-policy="lru" aria-pressed="true">LRU</button><button type="button" data-cache-policy="lfu" aria-pressed="false">LFU</button></div></div><button type="button" class="outline-button" id="flushCache">↻ &nbsp; FLUSH SNAPSHOT</button></div>
+            <div class="cache-layout"><div class="cache-donut" id="cacheDonut" role="img" aria-label="Cache telemetry not connected"><div><strong id="hitRatio">—</strong><span>HIT RATIO</span></div></div><div class="cache-breakdown"><div><span class="cache-dot hits"></span><span>HITS</span><strong id="cacheHits">—</strong></div><div><span class="cache-dot misses"></span><span>MISSES</span><strong id="cacheMisses">—</strong></div><div><span class="cache-dot evictions"></span><span>EVICTIONS</span><strong id="evictions">—</strong></div></div></div>
+            <div class="memory-block"><div class="memory-heading"><span>MEMORY OCCUPANCY</span><strong><span id="memoryUsed">—</span> / — MB</strong></div><div class="memory-track"><i id="memoryTrack"></i></div></div>
+            <div class="module-controls cache-controls"><div><span class="control-label">EVICTION POLICY</span><div class="segmented" role="group" aria-label="Cache eviction policy"><button type="button" data-cache-policy="lru" aria-pressed="false" disabled>LRU</button><button type="button" data-cache-policy="lfu" aria-pressed="false" disabled>LFU</button></div></div><button type="button" class="outline-button" id="flushCache" disabled>↻ &nbsp; FLUSH SNAPSHOT</button></div>
           </div>
         </article>
 
         <article class="surface module-card module-shield" id="shield" aria-labelledby="shieldTitle">
-          <div class="module-identity"><span class="module-number">SH</span><div><span class="module-domain">GROUP FEATURE / DEFENCE</span><h3 id="shieldTitle">Rate shield</h3><p>Token bucket and shared IP reputation.</p></div><span class="shield-badge" id="shieldState">GUARD ACTIVE</span></div>
+          <div class="module-identity"><span class="module-number">SH</span><div><span class="module-domain">GROUP FEATURE / DEFENCE</span><h3 id="shieldTitle">Rate shield</h3><p>Token bucket and shared IP reputation.</p></div><span class="shield-badge" id="shieldState">PARTIAL</span></div>
           <div class="module-content">
-            <div class="rate-setting"><div><span class="control-label">PER-IP REQUEST LIMIT</span><strong><span id="rateLimitValue">30</span><small> requests / second</small></strong></div><span class="burst-label">BURST 2×</span></div>
-            <input id="rateLimitSlider" type="range" min="5" max="120" step="5" value="30" aria-label="Maximum requests per second per IP">
+            <div class="rate-setting"><div><span class="control-label">PER-IP REQUEST LIMIT</span><strong><span id="rateLimitValue">—</span><small> requests / second</small></strong></div><span class="burst-label">BURST 2×</span></div>
+            <input id="rateLimitSlider" type="range" min="5" max="120" step="5" value="30" disabled aria-label="Maximum requests per second per IP">
             <div class="range-ends"><span>5 REQ / SEC</span><span>120 REQ / SEC</span></div>
-            <div class="lockdown-setting"><div><strong>Emergency lockdown</strong><p>Preview only — no live traffic is blocked.</p></div><button class="toggle-switch" id="lockdownToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle emergency lockdown"><span></span></button></div>
-            <div class="watchlist-heading"><span>IP WATCHLIST</span><strong id="bannedCount">02 ENTRIES</strong></div>
-            <div class="ip-list" id="ipTable"><div class="ip-row"><span class="risk-dot high"></span><code>198.51.100.24</code><span class="ip-reason">BURST FLOOD</span><button type="button" class="unban-button" data-unban>REMOVE</button></div><div class="ip-row"><span class="risk-dot medium"></span><code>203.0.113.86</code><span class="ip-reason">RATE LIMIT</span><button type="button" class="unban-button" data-unban>REMOVE</button></div></div>
+            <div class="lockdown-setting"><div><strong>Emergency lockdown</strong><p>Control API not connected — no live traffic is blocked.</p></div><button class="toggle-switch" id="lockdownToggle" disabled type="button" role="switch" aria-checked="false" aria-label="Toggle emergency lockdown"><span></span></button></div>
+            <div class="watchlist-heading"><span>IP WATCHLIST</span><strong id="bannedCount">— ENTRIES</strong></div>
+            <div class="ip-list" id="ipTable"><p class="telemetry-empty">Waiting for shared-memory blacklist telemetry.</p></div>
           </div>
         </article>
       </section>
 
       <section class="surface events-panel" id="events" aria-labelledby="eventsTitle">
         <div class="events-header"><div><div class="section-kicker">03 — OBSERVABILITY</div><h2 id="eventsTitle">Recent activity</h2><p class="section-description">A readable trace of what moves through the system.</p></div><div class="event-actions"><label class="search-field"><span>⌕</span><input id="eventSearch" type="search" placeholder="Filter activity" aria-label="Filter activity"></label><button type="button" class="text-button" id="clearEvents">CLEAR VIEW</button></div></div>
-        <div class="table-wrap"><table class="event-table"><thead><tr><th>TIME</th><th>MODULE</th><th>EVENT</th><th>DETAIL</th><th>RESULT</th></tr></thead><tbody id="eventRows">
-          <tr><td>14:02:58</td><td><span class="module-chip m1-chip">M1</span></td><td>REQUEST_ACCEPTED</td><td>GET /index.html · 127.0.0.1</td><td><span class="result-pill success">200 OK</span></td></tr>
-          <tr><td>14:02:57</td><td><span class="module-chip m3-chip">M3</span></td><td>CACHE_HIT</td><td>/style.css · 12.4 KB</td><td><span class="result-pill success">SERVED</span></td></tr>
-          <tr><td>14:02:56</td><td><span class="module-chip m2-chip">M2</span></td><td>CGI_COMPLETED</td><td>/cgi-bin/report.py · 184 ms</td><td><span class="result-pill success">200 OK</span></td></tr>
-          <tr><td>14:02:54</td><td><span class="module-chip m1-chip">M1</span></td><td>QUEUE_DISPATCH</td><td>request_id=10482 · worker=WK-03</td><td><span class="result-pill info">DISPATCHED</span></td></tr>
-          <tr><td>14:02:51</td><td><span class="module-chip sh-chip">SH</span></td><td>IP_BLOCKED</td><td>198.51.100.24 · burst threshold</td><td><span class="result-pill warning">429 BLOCKED</span></td></tr>
-        </tbody></table></div>
-        <div class="events-footer"><span><i class="status-light"></i> SIMULATED EVENT STREAM</span><span><b id="eventCount">05</b> EVENTS VISIBLE</span></div>
+        <div class="table-wrap"><table class="event-table"><thead><tr><th>TIME</th><th>MODULE</th><th>EVENT</th><th>DETAIL</th><th>RESULT</th></tr></thead><tbody id="eventRows"><tr class="empty-events"><td colspan="5">Backend event stream is not connected yet.</td></tr></tbody></table></div>
+        <div class="events-footer"><span><i class="status-light"></i> BACKEND EVENT STREAM PENDING</span><span><b id="eventCount">00</b> EVENTS VISIBLE</span></div>
       </section>
 
       <footer class="page-footer"><span><strong>MWS/</strong> MINI WEB REQUEST SERVER</span><span>LINUX USER SPACE <i>·</i> POSIX IPC <i>·</i> HTTP/1.1</span><span>CONTROL ROOM / 0.2</span></footer>
@@ -212,9 +201,9 @@
   <dialog class="info-dialog" id="infoDialog" aria-labelledby="dialogTitle">
     <div class="dialog-top"><span class="section-kicker">ABOUT THIS INTERFACE</span><button class="dialog-close" id="closeHelp" type="button" aria-label="Close dialog">×</button></div>
     <h2 id="dialogTitle">One request path.<br><em>Three service modules.</em></h2>
-    <p>This is the MWS Control Room frontend. This build uses clearly labelled local demo values; its controls do not yet read from or modify the C services.</p>
+    <p>This is the MWS Control Room frontend. M1 statistics are read from the live /api/metrics endpoint. CGI, cache and security telemetry are shown only when their services publish real values.</p>
     <div class="dialog-modules"><span><b>M1</b> Acceptor &amp; thread pool</span><span><b>M2</b> CGI handlers</span><span><b>M3</b> Cache &amp; statistics</span></div>
-    <p class="dialog-footnote">Integration hook: <code>window.MWSDashboard.updateMetrics(payload)</code>.</p>
+    <p class="dialog-footnote">M1 endpoint: <code>GET /api/metrics</code>. Future M2/M3 telemetry can be added through the dashboard update interface.</p>
   </dialog>
 </body>
 </html>

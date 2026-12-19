@@ -49,6 +49,14 @@ typedef enum {
     MWS_SCHED_SRPT = 1
 } MwsSchedulingPolicy;
 
+static inline uint64_t mws_monotonic_ns(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
+        return 0;
+    return (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+}
+
 typedef struct {
     int client_fd;
     uint64_t request_id;
@@ -61,6 +69,7 @@ typedef struct {
     size_t body_len;
     char body[MWS_HTTP_BODY_MAX];
     uint64_t estimated_bytes;
+    uint64_t accepted_at_ns;
 } HttpRequest;
 
 typedef struct {
@@ -82,18 +91,32 @@ typedef struct {
     MwsSchedulingPolicy policy;
 } ServerConfig;
 
+typedef struct Server Server;
+
 typedef struct {
+    Server *server;
+    int worker_index;
+} WorkerContext;
+
+struct Server {
     ServerConfig config;
     int listen_fd;
     int signal_pipe[2];
     sem_t acceptor_done;
     RequestQueue queue;
     pthread_t workers[MWS_MAX_WORKERS];
+    WorkerContext worker_contexts[MWS_MAX_WORKERS];
+    atomic_int worker_busy[MWS_MAX_WORKERS];
+    int workers_started;
     atomic_uint_fast64_t next_request_id;
+    atomic_uint_fast64_t total_requests;
+    atomic_uint_fast64_t completed_requests;
+    atomic_uint_fast64_t total_latency_ns;
     atomic_int active_connections;
+    struct timespec started_at;
     SharedRateLimiter *rate_limiter;
     int rate_limiter_fd;
-} Server;
+};
 
 /* queue.c */
 int queue_init(RequestQueue *queue, size_t capacity, MwsSchedulingPolicy policy);
