@@ -89,3 +89,13 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+int
+sys_forklimit(void)
+{
+  int limit;
+  if(argint(0, &limit) < 0 || limit < 0 || limit > NPROC)
+    return -1;
+  myproc()->child_limit = limit;
+  return 0;
+}

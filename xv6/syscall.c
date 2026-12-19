@@ -105,6 +105,7 @@ extern int sys_write(void);
 extern int sys_uptime(void);
 
 extern int sys_netstats(void);
+extern int sys_forklimit(void);
 static int (*syscalls[])(void) = {
 [SYS_fork]    sys_fork,
 [SYS_exit]    sys_exit,
@@ -127,6 +128,7 @@ static int (*syscalls[])(void) = {
 [SYS_link]    sys_link,
 [SYS_mkdir]   sys_mkdir,
 [SYS_netstats] sys_netstats,
+[SYS_forklimit] sys_forklimit,
 [SYS_close]   sys_close,
 };
 

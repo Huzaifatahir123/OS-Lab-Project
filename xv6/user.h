@@ -38,3 +38,4 @@ void* malloc(uint);
 void free(void*);
 int atoi(const char*);
 int netstats(int*, int*);
+int forklimit(int);

@@ -167,6 +167,7 @@ mkfs: mkfs.c fs.h
 
 UPROGS=\
 	_nettest\
+	_limittest\
 	_cat\
 	_echo\
 	_forktest\

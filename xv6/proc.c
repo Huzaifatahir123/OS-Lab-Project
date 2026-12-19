@@ -86,6 +86,7 @@ allocproc(void)
   return 0;
 
 found:
+  p->child_limit = NPROC;
   p->state = EMBRYO;
   p->active_conns = p->queued_reqs = 0;
   p->pid = nextpid++;
@@ -184,6 +185,17 @@ fork(void)
   int i, pid;
   struct proc *np;
   struct proc *curproc = myproc();
+
+  // A process has one execution thread. Only this parent can fork
+  // its own direct children. wait() releases the slot on reaping.
+  int count = 0;
+  acquire(&ptable.lock);
+  for(np = ptable.proc; np < &ptable.proc[NPROC]; np++)
+    if(np->state != UNUSED && np->parent == curproc)
+      count++;
+  release(&ptable.lock);
+  if(count >= curproc->child_limit)
+    return -1;
 
   // Allocate process.
   if((np = allocproc()) == 0){
