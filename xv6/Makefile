@@ -146,7 +146,7 @@ vectors.S: vectors.pl
 ULIB = ulib.o usys.o printf.o umalloc.o
 
 _%: %.o $(ULIB)
-	$(LD) $(LDFLAGS) -S -N -T user.ld -o $@ $^
+	$(LD) $(LDFLAGS) -S -N -T user.ld -o $@ $(filter %.o,$^)
 	$(OBJDUMP) -S $@ > $*.asm
 	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
 
@@ -185,7 +185,7 @@ UPROGS=\
 	_wc\
 	_zombie\
 
-: | user.ld
+$(UPROGS): user.ld
 
 fs.img: mkfs README $(UPROGS)
 	./mkfs fs.img README $(UPROGS)
