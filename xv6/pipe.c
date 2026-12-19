@@ -119,3 +119,38 @@ piperead(struct pipe *p, char *addr, int n)
   release(&p->lock);
   return i;
 }
+
+// xv6 has no TCP. Each distinct readable pipe models a connection.
+// Producers enqueue one token byte per request. A dup is not another queue.
+int
+sys_netstats(void)
+{
+  struct proc *p = myproc();
+  struct file *f;
+  struct pipe *q;
+  char *a, *b;
+  int i, j;
+
+  if(argptr(0, &a, sizeof(int)) < 0 || argptr(1, &b, sizeof(int)) < 0 ||
+     !a || !b || ((uint)a < (uint)b + sizeof(int) && (uint)b < (uint)a + sizeof(int)))
+    return -1;
+  p->active_conns = p->queued_reqs = 0;
+  for(i = 0; i < NOFILE; i++){
+    f = p->ofile[i];
+    if(!f || f->type != FD_PIPE || !f->readable)
+      continue;
+    for(j = 0; j < i; j++)
+      if(p->ofile[j] == f)
+        break;
+    if(j < i)
+      continue;
+    q = f->pipe;
+    acquire(&q->lock);
+    p->active_conns++;
+    p->queued_reqs += q->nwrite - q->nread;
+    release(&q->lock);
+  }
+  if(copyout(p->pgdir, (uint)a, &p->active_conns, sizeof(int)) < 0)
+    return -1;
+  return copyout(p->pgdir, (uint)b, &p->queued_reqs, sizeof(int));
+}

@@ -87,6 +87,7 @@ allocproc(void)
 
 found:
   p->state = EMBRYO;
+  p->active_conns = p->queued_reqs = 0;
   p->pid = nextpid++;
 
   release(&ptable.lock);
