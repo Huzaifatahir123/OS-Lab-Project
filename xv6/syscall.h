@@ -22,3 +22,4 @@
 #define SYS_close  21
 #define SYS_netstats 22
 #define SYS_forklimit 23
+#define SYS_cachestat 24

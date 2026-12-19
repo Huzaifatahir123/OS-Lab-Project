@@ -39,3 +39,5 @@ void free(void*);
 int atoi(const char*);
 int netstats(int*, int*);
 int forklimit(int);
+#include "meminfo.h"
+int cachestat(struct sys_mem_info*);

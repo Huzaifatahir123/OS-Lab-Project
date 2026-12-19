@@ -99,3 +99,16 @@ sys_forklimit(void)
   myproc()->child_limit = limit;
   return 0;
 }
+
+#include "meminfo.h"
+
+int
+sys_cachestat(void)
+{
+  char *address;
+  struct sys_mem_info info;
+  if(argptr(0, &address, sizeof(info)) < 0 || !address)
+    return -1;
+  info.free_pages = freepagecount();
+  return copyout(myproc()->pgdir, (uint)address, &info, sizeof(info));
+}
